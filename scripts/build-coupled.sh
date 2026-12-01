@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Cross-build coupledSimpleFoam into the MinGW OpenFOAM tree, after build-all.sh.
 # COUPLED_SOURCE is a clone of https://github.com/dhanninacs/coupledSimpleFoam
-# holding the commit below (its feat/amgx-backend branch: the conjugate mode,
-# -region and the AmgX backend); every build is made from that one commit, so
-# the CPU builds run conjugate cases (conjugateSolver Eigen) without a GPU. It
+# holding the commit below (on its main branch: the conjugate mode, -region,
+# the AmgX backend and fvModels/fvConstraints); every build is made from that
+# one commit, so the CPU builds run conjugate cases (conjugateSolver Eigen)
+# without a GPU. It
 # copies the source to COUPLED_BUILD_ROOT and installs
 # its builds:
 #   FOAM_APPBIN/coupledSimpleFoam.exe        serial, Eigen backend only
@@ -27,7 +28,7 @@ set -euo pipefail
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 SOURCE=${OF14_SOURCE:-$REPO/OpenFOAM-14}
 JOBS=${FOAM_BUILD_JOBS:-2}
-COUPLED_COMMIT=7a26dd764bc7b5a59049bf726eea03dfc4271a08
+COUPLED_COMMIT=3ba4712bd16a96110e3efaa7dd7361d29e63f202
 EIGEN_INCLUDE=${EIGEN_INCLUDE:-/usr/include/eigen3}
 : "${COUPLED_SOURCE:?Set COUPLED_SOURCE to a coupledSimpleFoam clone}"
 : "${COUPLED_BUILD_ROOT:?Set COUPLED_BUILD_ROOT to a new directory}"
