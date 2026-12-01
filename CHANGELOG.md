@@ -1,3 +1,8 @@
+# Unreleased
+
+- coupledSimpleFoam applies `constant/fvModels` and `system/fvConstraints` (#6): porous zones (`porosityForce`) and other momentum sources go into the coupled momentum rows, as `foamRun -solver incompressibleFluid` applies them, on the CPU, MS-MPI and AmgX builds. Before, a laminar case ignored them and a RAS case could stop with "Unknown model type porosityForce". `limitMag` on `U` is also applied as an implicit drag (`limitMagImplicit`, `limitMagGain`), so an active limit no longer stops the outer iterations from converging. A case without these files gives the same answer as before, bit for bit.
+- All three coupledSimpleFoam builds come from coupledSimpleFoam `feat/amgx-backend` at `7a26dd7` (coupledSimpleFoam#3).
+
 # v14.0.0-win.10 — robust AmgX smoother, CUDA from pip, GPU in of14-env
 
 - The AmgX solves use a multicolour Gauss-Seidel smoother by default (`amgxSmoother GS`; `DILU` restores the earlier one) for the coupled system, `solver AmgX;` and the conjugate temperature (#4). It converged a stretched (aspect ratio ~10) micro-channel conjugate case on which the earlier smoother diverged; on the isotropic benchmarks it costs 5-10 % with the same iteration counts and answers.
