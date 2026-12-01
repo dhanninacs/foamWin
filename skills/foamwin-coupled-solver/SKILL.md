@@ -109,4 +109,7 @@ rank). In win.7 only the GPU build (`bin/amgx`) had `-region`.
   `pseudoTransient` with a lower `pseudoCo` (20-50).
 - PETSc diverges on a poor mesh: lower `pseudoCo`, check `checkMesh` non-orthogonality.
 - `linearSolver SparseLU` in a parallel run is a fatal error; use `PETSc`.
+- `constant/fvModels` (`porosityForce`, momentum sources) and `system/fvConstraints` (`limitMag`) are
+  applied as `foamRun` applies them (builds from coupledSimpleFoam `7a26dd7` on). An active
+  `limitMag` converges through an implicit drag; lower `limitMagGain` (default 0.3) if it oscillates.
 - Not supported: transient runs, buoyancy, non-conformal coupled patches; `cyclic`/`wedge` untested.
