@@ -14,7 +14,7 @@ validation details, limitations and the application attachment guide.
 
 ## Download and install
 
-The latest release is **v14.0.0-win.10**: a robust default AmgX smoother (Gauss-Seidel), the CUDA 12 runtime from pip wheels without administrator rights (`FOAMWIN_CUDA_BIN`), and `of14-env.ps1 -Gpu`. v14.0.0-win.9 added NVIDIA AmgX for any solver's equations (`libs ("libamgxSolvers.so"); solver AmgX;`), so transient `foamRun` runs can solve their pressure on the GPU, through adaptive mesh refinement too. v14.0.0-win.8 made:
+The latest release is **v14.0.0-win.11**: coupledSimpleFoam applies `constant/fvModels` and `system/fvConstraints` (porous zones and other momentum sources) on all three builds, and its conjugate temperature assembly is faster with the same answers. v14.0.0-win.10 made Gauss-Seidel the default AmgX smoother, took the CUDA 12 runtime from pip wheels without administrator rights (`FOAMWIN_CUDA_BIN`) and added `of14-env.ps1 -Gpu`. v14.0.0-win.9 added NVIDIA AmgX for any solver's equations (`libs ("libamgxSolvers.so"); solver AmgX;`), so transient `foamRun` runs can solve their pressure on the GPU, through adaptive mesh refinement too. v14.0.0-win.8 made:
   - the GPU solver run on Windows Server over Remote Desktop, as every executable is now Terminal-Server aware;
   - conjugate heat transfer run on the CPU builds too, including periodic (cyclic) cells;
   - the CPU coupled solver's BiCGSTAB backend about 10× faster.

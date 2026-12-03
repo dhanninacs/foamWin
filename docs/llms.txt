@@ -24,6 +24,11 @@ cross toolchain. Running the result does not require Linux, MSYS2, WSL or Bash.
 
 ## Current release
 
+v14.0.0-win.11 — 3 December 2026. coupledSimpleFoam applies constant/fvModels and
+system/fvConstraints (porosityForce and other momentum sources, limitMag as an implicit
+drag) on the CPU, MS-MPI and AmgX builds, and the conjugate temperature assembly is faster
+with the matrix unchanged bit for bit (COUPLED/timing, conjugateRelTol).
+
 v14.0.0-win.10 — 28 November 2026. Gauss-Seidel is the default AmgX smoother (robust on
 stretched cells), a diverged solve stops with a clear message, the CUDA 12 runtime can
 come from pip wheels in several folders (FOAMWIN_CUDA_BIN), and of14-env.ps1 -Gpu reports

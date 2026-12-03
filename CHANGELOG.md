@@ -1,4 +1,4 @@
-# Unreleased
+# v14.0.0-win.11 — fvModels in the coupled solver, faster conjugate assembly
 
 - coupledSimpleFoam applies `constant/fvModels` and `system/fvConstraints` (#6): porous zones (`porosityForce`) and other momentum sources go into the coupled momentum rows, as `foamRun -solver incompressibleFluid` applies them, on the CPU, MS-MPI and AmgX builds. Before, a laminar case ignored them and a RAS case could stop with "Unknown model type porosityForce". `limitMag` on `U` is also applied as an implicit drag (`limitMagImplicit`, `limitMagGain`), so an active limit no longer stops the outer iterations from converging. A case without these files gives the same answer as before, bit for bit.
 - Faster host side of the conjugate temperature solve: the values go straight into the CSR array and the solids' constant coefficients are kept, with the matrix unchanged bit for bit (0.32 to 0.24 s per outer iteration on a 2 M-cell conjugate duct). `COUPLED/timing` adds a `conjugate timing:` line, and `conjugateRelTol` optionally loosens the conjugate solve per outer iteration.
