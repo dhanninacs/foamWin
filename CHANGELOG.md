@@ -1,4 +1,4 @@
-# Unreleased
+# v14.0.0-win.12 — faster GPU solver, outdoor wind recipe
 
 - coupledSimpleFoam's GPU build is faster and converges on outdoor wind cases (#6).
   - `relTolReduction` (new, AmgX): each AmgX solve cuts its own initial residual by that factor, with `relTol` as a floor against |b|. `relTolReduction 0.1` nearly halves the time per outer iteration on a damped run, with the same residual history.

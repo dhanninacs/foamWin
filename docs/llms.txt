@@ -24,6 +24,11 @@ cross toolchain. Running the result does not require Linux, MSYS2, WSL or Bash.
 
 ## Current release
 
+v14.0.0-win.12 — 5 December 2026. coupledSimpleFoam main at d1a8810: relTolReduction for
+the AmgX solves (each cuts its own initial residual by that factor, relTol as a floor),
+a parallel coupled assembly with the matrix unchanged bit for bit, and the outdoor-wind
+recipe (pseudoCo 5, relTolReduction 0.1) in coupledSimpleFoam doc/USAGE.md 4.8.
+
 v14.0.0-win.11 — 3 December 2026. coupledSimpleFoam applies constant/fvModels and
 system/fvConstraints (porosityForce and other momentum sources, limitMag as an implicit
 drag) on the CPU, MS-MPI and AmgX builds, and the conjugate temperature assembly is faster
