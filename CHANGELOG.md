@@ -1,3 +1,12 @@
+# Unreleased
+
+- coupledSimpleFoam's GPU build is faster and converges on outdoor wind cases (#6).
+  - `relTolReduction` (new, AmgX): each AmgX solve cuts its own initial residual by that factor, with `relTol` as a floor against |b|. `relTolReduction 0.1` nearly halves the time per outer iteration on a damped run, with the same residual history.
+  - The coupled assembly fills its matrix in parallel and a serial run's residuals read the matrix once, with the matrix unchanged bit for bit: 0.566 to 0.509 s per outer iteration on a 185k-cell RANS case.
+  - External RANS (wind around buildings) needs `pseudoCo 5`, not the default 200 or 50: the level where the outer iteration stalls follows `pseudoCo`, on the CPU builds too. With `pseudoCo 5` and `relTolReduction 0.1` the GPU build reached `foamRun`'s residual plateau on `windAroundBuildings` with a porous vegetation zone in about 51 s against `foamRun`'s 81 s, with the same fields; coupledSimpleFoam's `doc/USAGE.md` section 4.8 has the recipe.
+  - The AmgX backend accepts any block size, not only the 4x4 pressure-velocity blocks.
+- All three coupledSimpleFoam builds come from coupledSimpleFoam `main` at `d1a8810` (coupledSimpleFoam#5 and #6).
+
 # v14.0.0-win.11 — fvModels in the coupled solver, faster conjugate assembly
 
 - coupledSimpleFoam applies `constant/fvModels` and `system/fvConstraints` (#6): porous zones (`porosityForce`) and other momentum sources go into the coupled momentum rows, as `foamRun -solver incompressibleFluid` applies them, on the CPU, MS-MPI and AmgX builds. Before, a laminar case ignored them and a RAS case could stop with "Unknown model type porosityForce". `limitMag` on `U` is also applied as an implicit drag (`limitMagImplicit`, `limitMagGain`), so an active limit no longer stops the outer iterations from converging. A case without these files gives the same answer as before, bit for bit.
