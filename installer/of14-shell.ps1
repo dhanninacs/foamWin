@@ -131,6 +131,19 @@ function global:coupledSimpleFoamAmgX {
         & "$gpuBin/coupledSimpleFoam.exe" @args
     } finally { $env:PATH = $saved }
 }
+# gpuSimpleFoam (bin/amgx/gpuSimpleFoam.exe with gpuSimple.dll): steady incompressible SIMPLE, laminar or
+# kEpsilon, with the whole outer iteration on the GPU. It runs in a foamRun case in place of foamRun.
+function global:gpuSimpleFoam {
+    $gpuBin = "$env:FOAM_APPBIN/amgx"
+    if (-not (Test-Path -LiteralPath "$gpuBin/gpuSimpleFoam.exe")) { throw 'This FoamWin has no gpuSimpleFoam (bin/amgx).' }
+    $cudaBin = Get-FoamWinCudaBin
+    if (-not $cudaBin) { throw 'gpuSimpleFoam needs the CUDA 12 runtime (cuBLAS, cuSPARSE, cuSOLVER): install the NVIDIA CUDA Toolkit 12, or set FOAMWIN_CUDA_BIN to the folder(s) holding those DLLs, and reopen the shell.' }
+    $saved = $env:PATH
+    try {
+        $env:PATH = "$gpuBin;$cudaBin;$saved"
+        & "$gpuBin/gpuSimpleFoam.exe" @args
+    } finally { $env:PATH = $saved }
+}
 function global:Invoke-FoamWinParallel {
     param(
         [Parameter(Mandatory=$true)][ValidateRange(2,256)][int]$Processes,

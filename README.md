@@ -14,7 +14,7 @@ validation details, limitations and the application attachment guide.
 
 ## Download and install
 
-The latest release is **v14.0.0-win.12**: coupledSimpleFoam's GPU build adds `relTolReduction` (each AmgX solve cuts its own residual by a set factor) and a faster host-side assembly, and its documentation gives the settings for outdoor wind cases (`pseudoCo 5`). v14.0.0-win.11: coupledSimpleFoam applies `constant/fvModels` and `system/fvConstraints` (porous zones and other momentum sources) on all three builds, and its conjugate temperature assembly is faster with the same answers. v14.0.0-win.10 made Gauss-Seidel the default AmgX smoother, took the CUDA 12 runtime from pip wheels without administrator rights (`FOAMWIN_CUDA_BIN`) and added `of14-env.ps1 -Gpu`. v14.0.0-win.9 added NVIDIA AmgX for any solver's equations (`libs ("libamgxSolvers.so"); solver AmgX;`), so transient `foamRun` runs can solve their pressure on the GPU, through adaptive mesh refinement too. v14.0.0-win.8 made:
+The latest release is **v14.0.0-win.13**: it adds `gpuSimpleFoam`, OpenFOAM's steady SIMPLE solver (laminar or `kEpsilon`, porous zones) with the whole outer iteration on an NVIDIA GPU, 5× `foamRun` on 10 cores on an outdoor wind case. v14.0.0-win.12: coupledSimpleFoam's GPU build adds `relTolReduction` (each AmgX solve cuts its own residual by a set factor) and a faster host-side assembly, and its documentation gives the settings for outdoor wind cases (`pseudoCo 5`). v14.0.0-win.11: coupledSimpleFoam applies `constant/fvModels` and `system/fvConstraints` (porous zones and other momentum sources) on all three builds, and its conjugate temperature assembly is faster with the same answers. v14.0.0-win.10 made Gauss-Seidel the default AmgX smoother, took the CUDA 12 runtime from pip wheels without administrator rights (`FOAMWIN_CUDA_BIN`) and added `of14-env.ps1 -Gpu`. v14.0.0-win.9 added NVIDIA AmgX for any solver's equations (`libs ("libamgxSolvers.so"); solver AmgX;`), so transient `foamRun` runs can solve their pressure on the GPU, through adaptive mesh refinement too. v14.0.0-win.8 made:
   - the GPU solver run on Windows Server over Remote Desktop, as every executable is now Terminal-Server aware;
   - conjugate heat transfer run on the CPU builds too, including periodic (cyclic) cells;
   - the CPU coupled solver's BiCGSTAB backend about 10× faster.
@@ -279,6 +279,49 @@ folder, `AMGX_INCLUDE` to the AmgX source's `include` folder, and `MSVC_RUNTIME_
 to Visual Studio's `Microsoft.VC143.CRT` redistributable folder, whose C++ runtime is
 shipped beside `amgxsh.dll`. `make-installer.sh` then needs `AMGX_WINDOWS_BUILD` too,
 for AmgX's license texts.
+
+### gpuSimpleFoam: segregated SIMPLE on an NVIDIA GPU
+
+`bin/amgx/gpuSimpleFoam.exe` (with `gpuSimple.dll`) is
+[gpuSimpleFoam](https://github.com/dhanninacs/gpuSimpleFoam) at `3aa35a2`.
+It is `foamRun -solver incompressibleFluid` for steady cases with the whole outer iteration on one GPU:
+- momentum;
+- the pressure equation (AmgX);
+- the flux and velocity corrections;
+- `kEpsilon` with wall functions;
+- the residuals.
+
+It follows OpenFOAM's discretisation term by term, so it gives `foamRun`'s answer, and it
+stops by name on any scheme, boundary condition or model it does not implement. Run it
+from the shell in a `foamRun` case:
+
+```powershell
+gpuSimpleFoam
+```
+
+Scope:
+- laminar or RAS `kEpsilon` (`kqRWallFunction`, `epsilonWallFunction`, `nutkWallFunction`);
+- `fixedValue`, `zeroGradient`, `inletOutlet`, `symmetry`;
+- `Gauss linear` or `cellLimited` gradients;
+- `bounded Gauss upwind/linear/linearUpwind` for U and `limitedLinear` for k and epsilon;
+- one `porosityForce` (`DarcyForchheimer`).
+
+It has the same GPU and CUDA 12 requirements as the coupled GPU build.
+
+Measured on OpenFOAM's `windAroundBuildings` with a porous vegetation zone (185k cells,
+`kEpsilon`; #6), on an RTX 4000 Ada:
+
+| Solver | s per iteration | To `foamRun`'s residual plateau | 3000 iterations |
+|---|---:|---:|---:|
+| `gpuSimpleFoam`, natively on Windows | 0.017 | ~6 s | 51 s |
+| `foamRun`, 10 MPI ranks | 0.082 | ~11 s | 247 s |
+| `foamRun`, serial | 0.32 | ~81 s | – |
+| `coupledSimpleFoamAmgX`, `pseudoCo 5` | 0.51 | ~51 s | – |
+
+To build it, run `scripts\build-gpusimple.ps1` on Windows for `gpuSimple.dll`
+(nvcc and MSVC, against the AmgX build above). Then run `scripts/build-gpusimple.sh`
+with `GPUSIMPLE_SOURCE`, `GPUSIMPLE_BUILD_ROOT` and `GPUSIMPLE_WINDOWS_BUILD`, after
+`build-coupled.sh`'s AmgX build.
 
 ## Agent skills
 

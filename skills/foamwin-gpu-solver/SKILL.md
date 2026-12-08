@@ -1,6 +1,6 @@
 ---
 name: foamwin-gpu-solver
-description: Run OpenFOAM cases on an NVIDIA GPU natively on Windows with FoamWin's coupledSimpleFoamAmgX (coupledSimpleFoam with NVIDIA AmgX) - steady incompressible flow, passive heat transfer, and conjugate heat transfer (fluid + solids in one temperature system) - including the CUDA requirements, the COUPLED dictionary for AmgX, the multi-region layout for CHT, expected speed-ups and troubleshooting. Use whenever a task mentions GPU CFD on Windows, AmgX, CUDA with OpenFOAM, coupledSimpleFoamAmgX, bin/amgx, solidRegions, a GPU conjugate heat transfer run, or wants a faster steady solve on a workstation with an NVIDIA card.
+description: Run OpenFOAM cases on an NVIDIA GPU natively on Windows with FoamWin's coupledSimpleFoamAmgX (coupledSimpleFoam with NVIDIA AmgX) - steady incompressible flow, passive heat transfer, and conjugate heat transfer (fluid + solids in one temperature system) - including the CUDA requirements, the COUPLED dictionary for AmgX, the multi-region layout for CHT, expected speed-ups and troubleshooting. Use whenever a task mentions GPU CFD on Windows, AmgX, CUDA with OpenFOAM, coupledSimpleFoamAmgX, gpuSimpleFoam, bin/amgx, solidRegions, a GPU conjugate heat transfer run, or wants a faster steady solve on a workstation with an NVIDIA card.
 ---
 
 # GPU solving with FoamWin (coupledSimpleFoamAmgX)
@@ -17,6 +17,28 @@ with `linearSolver AmgX`, so case setup is the same; this skill covers what diff
 
 Measured on an RTX 4000 Ada vs an i9-13900 (public 2.1M-cell ducts): 3.4-3.7x the coupled CPU
 solver on 10 MPI ranks, 20-25x `foamRun`, 14-15x `foamMultiRun` for CHT, with the same answers.
+
+## gpuSimpleFoam: plain foamRun cases on the GPU (win.13+)
+
+For a steady `foamRun -solver incompressibleFluid` case, laminar or `kEpsilon`, prefer
+`gpuSimpleFoam`. It is the segregated SIMPLE loop itself on the GPU, so the case runs unchanged:
+no `COUPLED` dictionary and no `pseudoCo` tuning.
+
+```powershell
+gpuSimpleFoam *> log.gpu        # in the foamRun case directory
+```
+
+- **Scope:**
+  - laminar or RAS `kEpsilon` with `kqRWallFunction`, `epsilonWallFunction` and `nutkWallFunction`;
+  - `fixedValue`, `noSlip`, `zeroGradient`, `inletOutlet`, `symmetry`;
+  - `Gauss linear` or `cellLimited Gauss linear k` gradients;
+  - `bounded Gauss upwind|linear|linearUpwind` for U and `bounded Gauss limitedLinear k` for k and epsilon;
+  - one `porosityForce` (`DarcyForchheimer`).
+  - No `fvConstraints`, no other turbulence model, no transient runs.
+- **Unsupported entries:** anything else stops the run at start-up, naming the entry. Fall back to `foamRun` or `coupledSimpleFoamAmgX` then.
+- **Answer:** the same as `foamRun`, to about 1e-10 when both solve tightly. The log has `foamRun`'s residual lines.
+- **Speed:** 0.017 s per iteration on a 185k-cell outdoor wind case (`windAroundBuildings` with a porous zone). That is 5x `foamRun` on 10 MPI ranks, about 19x serial `foamRun`, and about 8x the coupled GPU build to the same residual plateau.
+- **Unsteady wakes:** wind cases level off at a residual plateau rather than reaching `residualControl`. Judge them by that plateau and the fields.
 
 ## Requirements (check first)
 

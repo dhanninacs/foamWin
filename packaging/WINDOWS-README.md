@@ -121,6 +121,15 @@ from the shell as `coupledSimpleFoamAmgX` (add `-region fluid` for a conjugate c
 with `linearSolver AmgX;` in `COUPLED`. It needs a GPU of compute capability 7.5, 8.x,
 8.9 or 12.0 and the CUDA Toolkit 12, which the shell finds through `CUDA_PATH`.
 
+### gpuSimpleFoam
+
+`bin/amgx/gpuSimpleFoam.exe` is OpenFOAM's steady SIMPLE solver (`foamRun -solver
+incompressibleFluid`: laminar or `kEpsilon` with wall functions, `porosityForce`,
+`inletOutlet`, `symmetry`) with the whole outer iteration on the GPU. Run it from the
+shell as `gpuSimpleFoam` in a `foamRun` case. It has the same GPU and CUDA 12
+requirements as the coupled GPU build, and it is built from the open-source gpuSimpleFoam
+repository (GPL-3.0).
+
 ## Agent skills
 
 The source repository's `skills` folder has Agent Skills for AI coding agents: running

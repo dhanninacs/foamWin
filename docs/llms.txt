@@ -24,6 +24,12 @@ cross toolchain. Running the result does not require Linux, MSYS2, WSL or Bash.
 
 ## Current release
 
+v14.0.0-win.13 — 9 December 2026. Adds gpuSimpleFoam (bin/amgx, run from the shell as
+`gpuSimpleFoam`): foamRun -solver incompressibleFluid for steady cases (laminar or kEpsilon
+with wall functions, porosityForce, inletOutlet, symmetry) with the whole outer iteration
+on one NVIDIA GPU. 0.017 s per iteration on a 185k-cell outdoor wind case, 5x foamRun on
+10 cores, with foamRun's answer. Source: https://github.com/dhanninacs/gpuSimpleFoam
+
 v14.0.0-win.12 — 5 December 2026. coupledSimpleFoam main at d1a8810: relTolReduction for
 the AmgX solves (each cuts its own initial residual by that factor, relTol as a floor),
 a parallel coupled assembly with the matrix unchanged bit for bit, and the outdoor-wind
@@ -72,6 +78,7 @@ Distribution files retain their tested OpenFOAM package names:
   `foamMultiRun` for multi-region cases, and the legacy solvers (icoFoam, ...).
 - CPU, coupled: `coupledSimpleFoam` (steady incompressible, p-U as one system,
   10–30 outer iterations on laminar cases), serial or in parallel with PETSc.
+- GPU segregated: `gpuSimpleFoam` (steady SIMPLE, laminar or kEpsilon, on one NVIDIA GPU)
 - GPU: `coupledSimpleFoamAmgX` (the same solver on one NVIDIA GPU), including
   conjugate heat transfer with `-region fluid`.
 

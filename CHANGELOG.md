@@ -1,3 +1,17 @@
+# v14.0.0-win.13 — gpuSimpleFoam: the whole SIMPLE iteration on the GPU
+
+- New: `gpuSimpleFoam` (`bin/amgx/gpuSimpleFoam.exe` with `gpuSimple.dll`), from [gpuSimpleFoam](https://github.com/dhanninacs/gpuSimpleFoam) at `3aa35a2`. It is `foamRun -solver incompressibleFluid` for steady cases, with the whole outer iteration on one NVIDIA GPU (#6):
+  - momentum, pressure (AmgX), the corrections, k and epsilon, and the residuals all run on the GPU;
+  - scope: laminar or RAS `kEpsilon` with the standard wall functions, `porosityForce` (`DarcyForchheimer`), `inletOutlet` and `symmetry`, and `cellLimited` gradients;
+  - it reads the case's own `fvSchemes` / `fvSolution` and refuses by name anything it does not implement.
+  - Start it from the shell as `gpuSimpleFoam`, in a `foamRun` case.
+- Results on OpenFOAM's `windAroundBuildings` with a porous vegetation zone (185k cells, kEpsilon), RTX 4000 Ada:
+  - 0.017 s per iteration: 3000 iterations in 51 s natively on Windows;
+  - `foamRun` takes 247 s on 10 MPI ranks for the same iterations, and 0.32 s per iteration serially;
+  - it reaches `foamRun`'s residual plateau in about 6 s, against about 51 s for coupledSimpleFoam AmgX with the `pseudoCo 5` recipe;
+  - same residual history and fields as `foamRun`, and to about 1e-10 when both solve tightly.
+- Build: `scripts/build-gpusimple.ps1` (nvcc + MSVC, on Windows) for `gpuSimple.dll`, then `scripts/build-gpusimple.sh` (MinGW) for the front end.
+
 # v14.0.0-win.12 — faster GPU solver, outdoor wind recipe
 
 - coupledSimpleFoam's GPU build is faster and converges on outdoor wind cases (#6).
