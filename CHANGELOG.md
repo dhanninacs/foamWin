@@ -10,6 +10,7 @@ Source changes in [gpuSimpleFoam](https://github.com/dhanninacs/gpuSimpleFoam) a
   - `Gauss linear limited <coefficient>` Laplacians;
   - several `porosityForce` models, one per tree or zone, and the `porosityForceCoeffs` coefficients form that Eddy3D writes;
   - one `limitMag` `fvConstraint` on U;
+  - OpenFOAM's `fvConstraints` library is loaded so the momentum transport model can construct a case's `limitMag` constraint (the solver applies it on the GPU itself);
   - `SIMPLE::nCorrectors` is reported at start-up instead of being ignored silently;
   - `amgxAdaptiveSetup` / `amgxAdaptFactor` rebuild the pressure hierarchy early when a pass needs several times its post-setup iterations.
 - Still refused by name: other `fvConstraints`, other RAS models, transient runs.
