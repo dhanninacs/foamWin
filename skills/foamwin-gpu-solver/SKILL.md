@@ -28,13 +28,22 @@ no `COUPLED` dictionary and no `pseudoCo` tuning.
 gpuSimpleFoam *> log.gpu        # in the foamRun case directory
 ```
 
-- **Scope:**
-  - laminar or RAS `kEpsilon` with `kqRWallFunction`, `epsilonWallFunction` and `nutkWallFunction`;
-  - `fixedValue`, `noSlip`, `zeroGradient`, `inletOutlet`, `symmetry`;
+- **Scope** (the last four entries are in the next build, after gpuSimpleFoam `3aa35a2`):
+  - laminar or RAS `kEpsilon` / `realizableKE` with `kqRWallFunction`,
+    `epsilonWallFunction` and `nutkWallFunction` (or `nutUSpaldingWallFunction`,
+    or the atmospheric-boundary-layer `nutAtmosphericBoundaryLayerWallFunction`);
+  - `fixedValue`, `noSlip`, `zeroGradient`, `slip`, `inletOutlet`,
+    `atmosphericBoundaryLayerVelocity` / `...TurbulentKineticEnergy` /
+    `...TurbulentEpsilon`, `symmetry`;
   - `Gauss linear` or `cellLimited Gauss linear k` gradients;
-  - `bounded Gauss upwind|linear|linearUpwind` for U and `bounded Gauss limitedLinear k` for k and epsilon;
-  - one `porosityForce` (`DarcyForchheimer`).
-  - No `fvConstraints`, no other turbulence model, no transient runs.
+  - `bounded Gauss upwind|linear|linearUpwind` for U and `bounded Gauss upwind`
+    or `bounded Gauss limitedLinear k` for k and epsilon;
+  - `Gauss linear corrected|uncorrected|limited <coefficient>` Laplacians;
+  - several `porosityForce` (`DarcyForchheimer`) models, coefficients in
+    `porosityForce` or `porosityForceCoeffs`;
+  - one `limitMag` `fvConstraint` on U.
+  - `SIMPLE::nCorrectors` is ignored (one corrector always) and reported.
+  - No other `fvConstraints`, no other turbulence model, no transient runs.
 - **Unsupported entries:** anything else stops the run at start-up, naming the entry. Fall back to `foamRun` or `coupledSimpleFoamAmgX` then.
 - **Answer:** the same as `foamRun`, to about 1e-10 when both solve tightly. The log has `foamRun`'s residual lines.
 - **Speed:** 0.017 s per iteration on a 185k-cell outdoor wind case (`windAroundBuildings` with a porous zone). That is 5x `foamRun` on 10 MPI ranks, about 19x serial `foamRun`, and about 8x the coupled GPU build to the same residual plateau.
