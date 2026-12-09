@@ -18,7 +18,7 @@ set -euo pipefail
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 SOURCE=${OF14_SOURCE:-$REPO/OpenFOAM-14}
 JOBS=${FOAM_BUILD_JOBS:-2}
-GPUSIMPLE_COMMIT=0551ddc980699fa787b0095438f4092b80f3005d
+GPUSIMPLE_COMMIT=d81f326aa352180ca689aaad87849b50bb34a336
 : "${GPUSIMPLE_SOURCE:?Set GPUSIMPLE_SOURCE to a gpuSimpleFoam clone}"
 : "${GPUSIMPLE_BUILD_ROOT:?Set GPUSIMPLE_BUILD_ROOT to a new directory}"
 : "${GPUSIMPLE_WINDOWS_BUILD:?Set GPUSIMPLE_WINDOWS_BUILD to the build folder of scripts/build-gpusimple.ps1}"
@@ -50,11 +50,11 @@ test -f "$FOAM_APPBIN/amgx/amgxsh.dll" \
 # OpenFOAM's atmosphericBoundaryLayer class (libatmosphericModels), which the
 # base cross-build may not have built because no earlier solver needed it.
 test -f "$FOAM_LIBBIN/libatmosphericModels.dll" \
-    || ( cd "$SOURCE/src/atmosphericModels" && wmake -j "$JOBS" libso )
+    || ( cd "$SOURCE/src/atmosphericModels" && wmake -j"$JOBS" libso )
 (
     export FOAM_USER_APPBIN=$FOAM_APPBIN/amgx
     export GS_LIBDIR="$GPUSIMPLE_BUILD_ROOT/lib" GS_RPATH=
-    cd "$GPUSIMPLE_BUILD_ROOT/src/gpuSimpleFoam" && wmake -j "$JOBS"
+    cd "$GPUSIMPLE_BUILD_ROOT/src/gpuSimpleFoam" && wmake -j"$JOBS"
 )
 test -f "$FOAM_APPBIN/amgx/gpuSimpleFoam.exe"
 cp "$GPUSIMPLE_WINDOWS_BUILD/gpuSimple.dll" "$FOAM_APPBIN/amgx/"
