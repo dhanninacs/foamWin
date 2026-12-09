@@ -4,7 +4,7 @@ Source changes in [gpuSimpleFoam](https://github.com/dhanninacs/gpuSimpleFoam) a
 
 - `gpuSimpleFoam` now runs a stock Eddy3D wind case (#6):
   - the rough-ground `nutAtmosphericBoundaryLayerWallFunction` (`z0` from `atmosphericBoundaryLayerProperties`) and the `atmosphericBoundaryLayerVelocity` / `...TurbulentKineticEnergy` / `...TurbulentEpsilon` inlet conditions;
-  - `nutUSpaldingWallFunction` and RAS `realizableKE`;
+  - `nutUSpaldingWallFunction`, `nutkRoughWallFunction` (sand-grain `Ks`/`Cs`, e.g. Eddy3D terrain roughness zones) and RAS `realizableKE`;
   - `slip` patches;
   - `bounded Gauss upwind` convection for k and epsilon, alongside `bounded Gauss limitedLinear`;
   - `Gauss linear limited <coefficient>` Laplacians;
