@@ -1,3 +1,19 @@
+# Unreleased — gpuSimpleFoam: atmospheric-boundary-layer walls and stock Eddy3D cases
+
+Source changes in [gpuSimpleFoam](https://github.com/dhanninacs/gpuSimpleFoam) at `0551ddc`, pinned in this branch but not yet released:
+
+- `gpuSimpleFoam` now runs a stock Eddy3D wind case (#6):
+  - the rough-ground `nutAtmosphericBoundaryLayerWallFunction` (`z0` from `atmosphericBoundaryLayerProperties`) and the `atmosphericBoundaryLayerVelocity` / `...TurbulentKineticEnergy` / `...TurbulentEpsilon` inlet conditions;
+  - `nutUSpaldingWallFunction` and RAS `realizableKE`;
+  - `slip` patches;
+  - `bounded Gauss upwind` convection for k and epsilon, alongside `bounded Gauss limitedLinear`;
+  - `Gauss linear limited <coefficient>` Laplacians;
+  - several `porosityForce` models, one per tree or zone, and the `porosityForceCoeffs` coefficients form that Eddy3D writes;
+  - one `limitMag` `fvConstraint` on U;
+  - `SIMPLE::nCorrectors` is reported at start-up instead of being ignored silently.
+- Still refused by name: other `fvConstraints`, other RAS models, transient runs.
+- The front end now links OpenFOAM's `atmosphericModels`; `scripts/build-gpusimple.sh` builds that library when the cross-build has not.
+
 # v14.0.0-win.13 — gpuSimpleFoam: the whole SIMPLE iteration on the GPU
 
 - New: `gpuSimpleFoam` (`bin/amgx/gpuSimpleFoam.exe` with `gpuSimple.dll`), from [gpuSimpleFoam](https://github.com/dhanninacs/gpuSimpleFoam) at `3aa35a2`. It is `foamRun -solver incompressibleFluid` for steady cases, with the whole outer iteration on one NVIDIA GPU (#6):
