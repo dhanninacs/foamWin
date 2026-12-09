@@ -10,7 +10,8 @@ Source changes in [gpuSimpleFoam](https://github.com/dhanninacs/gpuSimpleFoam) a
   - `Gauss linear limited <coefficient>` Laplacians;
   - several `porosityForce` models, one per tree or zone, and the `porosityForceCoeffs` coefficients form that Eddy3D writes;
   - one `limitMag` `fvConstraint` on U;
-  - `SIMPLE::nCorrectors` is reported at start-up instead of being ignored silently.
+  - `SIMPLE::nCorrectors` is reported at start-up instead of being ignored silently;
+  - `amgxAdaptiveSetup` / `amgxAdaptFactor` rebuild the pressure hierarchy early when a pass needs several times its post-setup iterations.
 - Still refused by name: other `fvConstraints`, other RAS models, transient runs.
 - The front end now links OpenFOAM's `atmosphericModels`; `scripts/build-gpusimple.sh` builds that library when the cross-build has not.
 
