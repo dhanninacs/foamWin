@@ -1,3 +1,33 @@
+# v14.0.0-win.16 — `solver AmgX;` under -parallel; coupled AmgX smoother fallback; gpuSimpleFoam support matrix; GPU checks and benchmarks
+
+coupledSimpleFoam [`5a47b49`](https://github.com/dhanninacs/coupledSimpleFoam/commit/5a47b49) (was `87898ee`).
+
+The coupled GPU solve no longer stalls or diverges with its default smoother (coupledSimpleFoam#13):
+
+- Multicolour Gauss-Seidel, the default since win.10 (#4), stalled at `maxLinearIter` on a closed 3D cavity from 262k cells up and sometimes diverged. The `porousBlockage` and `stripChannel` tutorials with `linearSolver AmgX` failed with it.
+- A coupled solve that does not converge, or returns a non-finite solution, is now repeated with the other smoother (GS → DILU, or DILU → GS), which the rest of the run uses; the log says so.
+- Naming `amgxSmoother` or `amgxConfig` in `COUPLED` turns this off, as does `amgxFallback no`.
+- With it, the 1M-cell cavity converged in 10 outer iterations, and both tutorials match their `SparseLU` references.
+
+For `libs ("libamgxSolvers.so"); solver AmgX;`:
+
+- **Runs under `-parallel`** (#3, coupledSimpleFoam#10): each MS-MPI rank sends its rows to the master rank, which solves the whole matrix on one GPU and sends each rank its part back. Processor and cyclic patches are handled, adaptive refinement too, and no MPI-aware AmgX is needed. On the same decomposition the answer matches GAMG to 1e-11 or better. Gathering costs 3–13 ms per solve; the rest is AmgX.
+- **Faster default for symmetric matrices** (coupledSimpleFoam#11): pressure and `pcorr` now use PCG with L1-Jacobi, asymmetric matrices keep PBiCGStab with Gauss-Seidel. About twice as fast per solve on the cases measured, with the same answers. `amgxSolver` and `amgxSmoother` still override it, and the log names the recipe once per field.
+- `amgxTiming yes` prints the milliseconds of each phase of a solve.
+
+gpuSimpleFoam [`d88c7ae`](https://github.com/dhanninacs/gpuSimpleFoam/commit/d88c7ae) (was `c79e9ae`; gpuSimpleFoam#5):
+
+- A **support matrix** in its README: solver, turbulence models, patch types, schemes, `fvModels`/`fvConstraints`, function objects, and each field's boundary conditions.
+- Start-up **notices** for what a run does differently from `foamRun`: `[approximated]` (the linear solvers are always AmgX and Jacobi sweeps), `[ignored]` (`nCorrectors` other than 1, `momentumPredictor no`, `minIter`, `residualControl` entries that match no solved field), `[unread]` (any other `SIMPLE` entry, so a typo shows). A refusal names the patch.
+- **Fixed: `pRefPoint` was ignored** and the pressure reference fell on cell 0, which shifted p by a constant on closed domains (1.3 % of its range on a cavity). It is now read as `foamRun` does, and a closed domain with no reference stops with `foamRun`'s error.
+
+FoamWin:
+
+- `scripts/check-gpu.ps1` (#12): seven GPU regression checks against CPU OpenFOAM, cell by cell, each with a control that must fail. All seven pass natively on this release (RTX 4000 Ada), every control failing as it must: gpuSimpleFoam agrees with `foamRun` to 1.5e-12 (laminar) and 2.6e-10 (kEpsilon), the GPU coupled and conjugate solves with the CPU ones to 6.5e-15 and 2.1e-9, and `solver AmgX;` with GAMG to 2.7e-12 serial and 2.0e-12 on 2 ranks.
+- `scripts/bench-gpu.ps1` (#13): GPU solvers against `foamRun` on MS-MPI ranks, from 33k cells up, with the crossover size. On this release, an RTX 4000 Ada against an i9-13900 on 10 ranks: gpuSimpleFoam converged a steady cavity 1.6× faster at 33k cells and 12.6× at 1M; coupledSimpleFoamAmgX broke even at 262k and was 11.6× faster at 1M; `solver AmgX;` on 10 ranks is slower than GAMG below 1M cells and 1.8× faster at 1M. [Full results](docs/benchmarks/win16-rtx4000ada.md).
+- Continuous integration (#11): every pull request cross-builds OpenFOAM, packages it, validates the DLL imports and the Terminal-Server flag, and uploads the ZIP.
+- [ROADMAP.md](ROADMAP.md).
+
 # v14.0.0-win.15 — gpuSimpleFoam runs controlDict function objects
 
 gpuSimpleFoam [`c79e9ae`](https://github.com/dhanninacs/gpuSimpleFoam/commit/c79e9ae) (was `2c748dd`; gpuSimpleFoam#1, from @kastnerp):

@@ -24,6 +24,17 @@ cross toolchain. Running the result does not require Linux, MSYS2, WSL or Bash.
 
 ## Current release
 
+v14.0.0-win.16 — 11 December 2026. solver AmgX; (libamgxSolvers) runs under -parallel: the
+ranks gather the matrix to one GPU, with processor and cyclic patches, and match GAMG to 1e-11 on
+the same decomposition; symmetric matrices (p, pcorr) default to PCG with L1-Jacobi, about twice as
+fast. coupledSimpleFoamAmgX repeats a failed coupled solve with the other AMG smoother (GS or DILU)
+and keeps it, so closed cavities and the porous tutorials no longer stall or diverge (amgxFallback).
+gpuSimpleFoam documents a support matrix, prints [approximated]/[ignored]/[unread] notices for
+settings it treats differently from foamRun, and honours pRefPoint. New scripts/check-gpu.ps1 (seven
+GPU regression checks against CPU OpenFOAM, each with a control that must fail) and
+scripts/bench-gpu.ps1 (GPU solvers against foamRun on MS-MPI ranks; results for an RTX 4000 Ada in
+docs/benchmarks/win16-rtx4000ada.md).
+
 v14.0.0-win.15 — 10 December 2026. gpuSimpleFoam runs controlDict function objects (probes,
 volFieldValue, yPlus, ...) on fields copied back from the GPU every iteration, and the residuals
 function object records its GPU residuals.
