@@ -1,0 +1,13 @@
+FoamFile { version 2.0; format ascii; class volScalarField; object T; }
+dimensions [0 0 0 1 0 0 0];
+internalField uniform 300;
+boundaryField
+{
+    inlet   { type fixedValue; value uniform 300; }
+    outlet  { type zeroGradient; }
+    cyclic_lo { type cyclic; }
+    cyclic_hi { type cyclic; }
+    front   { type symmetryPlane; }
+    back    { type symmetryPlane; }
+    fluid_to_solid { type fixedValue; value uniform 300; }
+}

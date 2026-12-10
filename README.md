@@ -79,8 +79,32 @@ Native Windows testing covered:
   `decomposePar` and `reconstructPar` without `-libs` on a wall-function case, `-libs` and
   `FOAM_LIBS` with bare words (also through `mpiexec`), and Ctrl+Break with
   `stopAtWriteNowSignal 21` writing the current time and ending the run.
+- `scripts/check-gpu.ps1 -RuntimeRoot <install> -OutputDirectory <new-folder>`: the GPU solvers
+  against CPU OpenFOAM, cell by cell, on small cases in `scripts/check-gpu/cases`. See
+  [GPU regression checks](#gpu-regression-checks).
 
 These are execution and smoke tests, not exhaustive physical-model benchmarks.
+
+### GPU regression checks
+
+`scripts/check-gpu.ps1` runs each GPU solver and a CPU reference on the same case and compares the
+written fields cell by cell: the largest difference, relative to the largest reference value, must
+be within the check's tolerance. Each check also runs a **control**, the solver under test with one
+physical property raised by 1%, which must fail; a control that passes means the check can no
+longer fail, and the suite fails. Tolerances come from measurement and are recorded in the script.
+
+| Check | Reference | Under test |
+| --- | --- | --- |
+| gpuSimpleFoam, laminar | `foamRun`, 100 SIMPLE iterations | `gpuSimpleFoam` |
+| gpuSimpleFoam, kEpsilon with wall functions | `foamRun`, 30 iterations | `gpuSimpleFoam` |
+| coupledSimpleFoam, converged (rms, with `rhieChowFactor` set to SIMPLE's U relaxation; see coupledSimpleFoam's USAGE 8.3) | `foamRun` converged to 1e-10 | `coupledSimpleFoam` (SparseLU) |
+| coupledSimpleFoam on the GPU | `coupledSimpleFoam` (SparseLU) | `coupledSimpleFoamAmgX` |
+| Conjugate heat transfer, cyclic | `coupledSimpleFoam -region fluid` (SparseLU, Eigen) | the AmgX build, coupled and conjugate systems on the GPU |
+| `solver AmgX;`, transient | `foamRun`, GAMG | `foamRun`, `solver AmgX;` for p |
+| `solver AmgX;`, 2 MS-MPI ranks | `foamRun -parallel`, GAMG | the same with AmgX, same decomposition |
+
+GPU checks report SKIP without the CUDA runtime; `-SkipParallel` skips the MS-MPI check. Run it
+before each release; the release notes say which checks ran.
 
 ## Limitations
 

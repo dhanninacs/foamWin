@@ -1,0 +1,19 @@
+FoamFile { format ascii; class dictionary; object fvSolution; }
+solvers
+{
+    p { solver GAMG; smoother GaussSeidel; tolerance 1e-12; relTol 0; }
+    U { solver smoothSolver; smoother GaussSeidel; tolerance 1e-13; relTol 0; }
+}
+SIMPLE
+{
+    nNonOrthogonalCorrectors 0;
+    pRefCell 0;
+    pRefValue 0;
+}
+relaxationFactors { fields { p 0.3; } equations { U 0.7; } }
+COUPLED
+{
+    nOuterIterations 200;
+    linearSolver SparseLU;
+    residualControl { U 1e-11; p 1e-11; }
+}
