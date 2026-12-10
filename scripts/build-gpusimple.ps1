@@ -40,6 +40,9 @@ if (Test-Path -LiteralPath $Build) { throw "Build folder already exists: $Build"
 New-Item -ItemType Directory -Path $Build | Out-Null
 $Build = (Resolve-Path -LiteralPath $Build).Path
 Copy-Item -LiteralPath (Join-Path $src 'gpuSimple.cu'), (Join-Path $src 'gpuSimple.h') -Destination $Build
+# gsAmg.cuh (the gpuAMG pressure solver) is included by gpuSimple.cu from gpuSimpleFoam 2d0a2c8 on
+$gsAmg = Join-Path $src 'gsAmg.cuh'
+if (Test-Path -LiteralPath $gsAmg) { Copy-Item -LiteralPath $gsAmg -Destination $Build }
 $AmgX = (Resolve-Path -LiteralPath $AmgX).Path
 $AmgXInclude = (Resolve-Path -LiteralPath $AmgXInclude).Path
 $gencode = ($Architectures -split '\s+' | Where-Object { $_ } |

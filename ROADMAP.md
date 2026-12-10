@@ -37,6 +37,11 @@ Small items that make every later step checkable.
 
 ## Phase 2: our own GPU pressure solver
 
+Status: started. gpuSimpleFoam has it as an opt-in, `gpuAMG yes;` in the `p` dictionary
+([gpuSimpleFoam#7](https://github.com/dhanninacs/gpuSimpleFoam/pull/7)). On an RTX 4000 Ada its
+pressure solves are 1.2–3.8x faster than AmgX's (from 185k to 1M cells), and it is level with AmgX
+on 1M-cell graded meshes. Next: tuning at 1M cells and above, then the `lduMatrix` solver.
+
 - Aggregation AMG with the V-cycle in FP32, inside an FP64 conjugate-gradient solve.
 - The Krylov loop stays on the GPU (CUDA graphs), and the hierarchy is reused across iterations while the
   mesh doesn't change.
