@@ -94,6 +94,8 @@ These are execution and smoke tests, not exhaustive physical-model benchmarks.
   installed one, or `%USERPROFILE%\.OpenFOAM\14\configDict`), not from a case's `controlDict`.
   On Windows the usable signal is 21 (SIGBREAK, sent by Ctrl+Break).
 
+Planned work on FoamWin and its GPU solvers is in [ROADMAP.md](ROADMAP.md).
+
 ## Source and packaging
 
 Use a **case-sensitive Linux filesystem** for the source checkout. OpenFOAM has

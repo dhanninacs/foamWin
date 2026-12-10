@@ -178,4 +178,4 @@ GAMG on the CPU is faster (a 5k-cell cylinder ran 9x slower on AmgX). A transien
 | Out of memory | Mesh too big for the card; use the CPU PETSc build in parallel. |
 | Krylov stalls then floating-point exception | `amgxReuse none` set: use `resetup`. |
 | Interface faces not matched (CHT) | Non-conformal interface; remesh with the zones in one mesh before splitting. |
-| Slower than expected | Part of each iteration (operator and matrix assembly, the conjugate energy system) runs on the CPU; set `timing yes` to see where the time goes. `amgxPrecision mixed` helps on cards with slow FP64. |
+| Slower than expected | Part of each iteration (operator and matrix assembly, the conjugate energy system) runs on the CPU; set `timing yes` to see where the time goes. On cards with slow FP64, `amgxSolver PCG; amgxSmoother JACOBI;` is the fastest pressure recipe measured (`amgxPrecision mixed` is refused). |
