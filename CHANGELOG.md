@@ -1,3 +1,13 @@
+# v14.0.0-win.15 — gpuSimpleFoam runs controlDict function objects
+
+gpuSimpleFoam [`c79e9ae`](https://github.com/dhanninacs/gpuSimpleFoam/commit/c79e9ae) (was `2c748dd`; gpuSimpleFoam#1, from @kastnerp):
+
+- `controlDict` function objects see the current fields: when any are loaded, U, p, k, epsilon and nut are copied back from the GPU every iteration, so `probes`, `volFieldValue`, `forces` and the like no longer read the fields of the last write.
+- The `residuals` function object records the GPU initial residuals of U, p, k and epsilon instead of `N/A`.
+- A converged run executes its function objects once more and calls their `end()`, so write-time objects such as `yPlus` also report the converged state, and the final time is written once.
+- Without function objects nothing changes. Checked on an RTX 4000 Ada on `windAroundBuildingsPorous`: solver output is identical line for line, and `residuals` + `volFieldValue` + `yPlus` cost about 6 ms per iteration (5.3 s against 5.0 s for 60 iterations).
+- Only the front end changed; `gpuSimple.dll` is the win.14 build.
+
 # v14.0.0-win.14 — gpuSimpleFoam runs stock Eddy3D wind cases; transient coupled prototype
 
 gpuSimpleFoam [`2c748dd`](https://github.com/dhanninacs/gpuSimpleFoam/commit/2c748dd) (was `3aa35a2`):

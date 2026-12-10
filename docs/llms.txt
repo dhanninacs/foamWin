@@ -24,6 +24,10 @@ cross toolchain. Running the result does not require Linux, MSYS2, WSL or Bash.
 
 ## Current release
 
+v14.0.0-win.15 — 10 December 2026. gpuSimpleFoam runs controlDict function objects (probes,
+volFieldValue, yPlus, ...) on fields copied back from the GPU every iteration, and the residuals
+function object records its GPU residuals.
+
 v14.0.0-win.14 — 10 December 2026. gpuSimpleFoam runs stock Eddy3D wind cases:
 atmospheric-boundary-layer inlet and nutAtmosphericBoundaryLayerWallFunction, nutUSpaldingWallFunction,
 nutkRoughWallFunction, realizableKE, slip, limited Laplacians, several porosityForce zones and one
