@@ -18,7 +18,7 @@ set -euo pipefail
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 SOURCE=${OF14_SOURCE:-$REPO/OpenFOAM-14}
 JOBS=${FOAM_BUILD_JOBS:-2}
-GPUSIMPLE_COMMIT=cc47b60f3dd9c5dbaba7813f1231cc54a0e1431f
+GPUSIMPLE_COMMIT=2c748dd69dd3a57895b879c98215d30e73706bf7
 : "${GPUSIMPLE_SOURCE:?Set GPUSIMPLE_SOURCE to a gpuSimpleFoam clone}"
 : "${GPUSIMPLE_BUILD_ROOT:?Set GPUSIMPLE_BUILD_ROOT to a new directory}"
 : "${GPUSIMPLE_WINDOWS_BUILD:?Set GPUSIMPLE_WINDOWS_BUILD to the build folder of scripts/build-gpusimple.ps1}"

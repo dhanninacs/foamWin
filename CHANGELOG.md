@@ -1,16 +1,18 @@
 # Unreleased — gpuSimpleFoam: atmospheric-boundary-layer walls and stock Eddy3D cases
 
-Source changes in [gpuSimpleFoam](https://github.com/dhanninacs/gpuSimpleFoam) at `0551ddc`, pinned in this branch but not yet released:
+Source changes in [gpuSimpleFoam](https://github.com/dhanninacs/gpuSimpleFoam) at `2c748dd`, pinned in this branch but not yet released:
 
 - `gpuSimpleFoam` now runs a stock Eddy3D wind case (#6):
   - the rough-ground `nutAtmosphericBoundaryLayerWallFunction` (`z0` from `atmosphericBoundaryLayerProperties`) and the `atmosphericBoundaryLayerVelocity` / `...TurbulentKineticEnergy` / `...TurbulentEpsilon` inlet conditions;
-  - `nutUSpaldingWallFunction` and RAS `realizableKE`;
+  - `nutUSpaldingWallFunction`, `nutkRoughWallFunction` (sand-grain `Ks`/`Cs`, e.g. Eddy3D terrain roughness zones) and RAS `realizableKE`;
   - `slip` patches;
   - `bounded Gauss upwind` convection for k and epsilon, alongside `bounded Gauss limitedLinear`;
   - `Gauss linear limited <coefficient>` Laplacians;
   - several `porosityForce` models, one per tree or zone, and the `porosityForceCoeffs` coefficients form that Eddy3D writes;
   - one `limitMag` `fvConstraint` on U;
+  - OpenFOAM's `fvConstraints` library is loaded so the momentum transport model can construct a case's `limitMag` constraint (the solver applies it on the GPU itself);
   - `SIMPLE::nCorrectors` is reported at start-up instead of being ignored silently;
+  - each patch's U, p, k, epsilon and nut conditions are listed in the start-up log (#10);
   - `amgxAdaptiveSetup` / `amgxAdaptFactor` rebuild the pressure hierarchy early when a pass needs several times its post-setup iterations.
 - Still refused by name: other `fvConstraints`, other RAS models, transient runs.
 - The front end now links OpenFOAM's `atmosphericModels`; `scripts/build-gpusimple.sh` builds that library when the cross-build has not.
