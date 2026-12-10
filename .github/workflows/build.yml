@@ -45,7 +45,8 @@ jobs:
           echo "$HOME/ccache-bin" >> "$GITHUB_PATH"
 
       - name: Restore the compiler cache
-        uses: actions/cache@v4
+        id: ccache
+        uses: actions/cache/restore@v4
         with:
           path: .ccache
           key: ccache-${{ runner.os }}-${{ github.sha }}
@@ -57,6 +58,19 @@ jobs:
           WM_NCOMPPROCS=$(nproc) bash OpenFOAM-14/build-all.sh > build.log 2>&1 || { tail -80 build.log; exit 1; }
           grep -E '^=== ' build.log
           ccache -s | grep -E 'Hits|Misses|Cache size' || true
+
+      - name: Save the compiler cache, even if a later step fails
+        if: always() && steps.ccache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .ccache
+          key: ccache-${{ runner.os }}-${{ github.sha }}
+
+      - name: Restore the download cache (Gmsh)
+        uses: actions/cache@v4
+        with:
+          path: download-cache
+          key: downloads-${{ hashFiles('scripts/stage-gmsh.py') }}
 
       - name: Package with make-installer.sh (validates DLL imports)
         run: |
