@@ -1,0 +1,121 @@
+# Cross-build FoamWin (OpenFOAM 14 for Windows, MinGW-w64) on every pull request and on main
+# (foamWin issue #11). The build is OpenFOAM itself: the separately built parts (partitioners,
+# cfMesh, coupledSimpleFoam, the GPU solvers) are not part of it. It packages the build with
+# scripts/make-installer.sh, which validates every DLL import, then checks that every executable is
+# Terminal-Server aware and compares the executables and libraries with the latest release's.
+name: Windows cross-build
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    env:
+      OPTIONS: linuxmingw-w64GccDPInt32Opt
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_COMPILERCHECK: content
+      CCACHE_MAXSIZE: 3G
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the MinGW-w64 toolchain
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends \
+            g++-mingw-w64-x86-64-win32 gcc-mingw-w64-x86-64-win32 libz-mingw-w64-dev \
+            flex libfl-dev bison make ccache nsis zip unzip python3
+          # Route the cross compilers through ccache
+          mkdir -p "$HOME/ccache-bin"
+          for c in x86_64-w64-mingw32-gcc x86_64-w64-mingw32-g++ gcc g++; do
+            ln -sf "$(command -v ccache)" "$HOME/ccache-bin/$c"
+          done
+          echo "$HOME/ccache-bin" >> "$GITHUB_PATH"
+
+      - name: Restore the compiler cache
+        uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-${{ runner.os }}-${{ github.sha }}
+          restore-keys: ccache-${{ runner.os }}-
+
+      - name: Build OpenFOAM 14 for Windows
+        run: |
+          ccache -z
+          WM_NCOMPPROCS=$(nproc) bash OpenFOAM-14/build-all.sh > build.log 2>&1 || { tail -80 build.log; exit 1; }
+          grep -E '^=== ' build.log
+          ccache -s | grep -E 'Hits|Misses|Cache size' || true
+
+      - name: Package with make-installer.sh (validates DLL imports)
+        run: |
+          cp /usr/x86_64-w64-mingw32/lib/zlib1.dll "OpenFOAM-14/platforms/$OPTIONS/bin/"
+          OF14_OUTPUT="$PWD/dist" FOAMWIN_DOWNLOAD_CACHE="$PWD/download-cache" \
+            bash scripts/make-installer.sh > package.log 2>&1 || { tail -60 package.log; exit 1; }
+          grep -E 'Import validation|Created' package.log || true
+          ls -la dist
+
+      - name: Check the packaged executables
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rm -rf ci-zip && mkdir ci-zip && unzip -q dist/OF14-win.zip "OpenFOAM-14/platforms/*" -d ci-zip
+          # Every executable must be Terminal-Server aware (FoamWin issue #1)
+          python3 - <<'PY'
+          import pathlib, struct, sys
+          exes = sorted(pathlib.Path("ci-zip").rglob("*.exe"))
+          def ts_aware(p):
+              b = p.read_bytes(); pe = struct.unpack_from("<I", b, 60)[0]
+              return struct.unpack_from("<H", b, pe + 94)[0] & 0x8000
+          bad = [p.name for p in exes if not ts_aware(p)]
+          print(f"{len(exes)} executables, {len(bad)} without the Terminal-Server flag")
+          if bad:
+              print("\n".join(bad)); sys.exit(1)
+          PY
+          # Compare with the latest release: this build lacks the separately built parts, so
+          # names only in the release are listed for reference; names only here are new.
+          if gh release download --repo "$GITHUB_REPOSITORY" --pattern OF14-win.zip --dir release 2>/dev/null; then
+            unzip -Z1 release/OF14-win.zip | grep -E '^OpenFOAM-14/platforms/.*\.(exe|dll)$' | sed 's#^OpenFOAM-14/##' | sort > release.txt
+            (cd ci-zip/OpenFOAM-14 && find platforms -type f \( -name '*.exe' -o -name '*.dll' \)) | sort > build.txt
+            {
+              echo "### Executables and libraries against the latest release"
+              echo
+              echo "$(wc -l < build.txt) in this build, $(wc -l < release.txt) in the release."
+              echo
+              echo "**New in this build** (not in the release):"
+              echo '```'; comm -13 release.txt build.txt; echo '```'
+              echo
+              echo "<details><summary>Only in the release (the separately built parts, and anything this build lost)</summary>"
+              echo; echo '```'; comm -23 release.txt build.txt; echo '```'; echo "</details>"
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No release to compare with." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload the ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: OF14-win-core-${{ github.sha }}
+          path: dist/OF14-win.zip
+          retention-days: 7
+
+      - name: Upload the logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-${{ github.sha }}
+          path: |
+            build.log
+            package.log
+          retention-days: 7
