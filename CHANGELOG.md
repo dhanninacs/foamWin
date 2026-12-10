@@ -1,6 +1,6 @@
-# Unreleased — gpuSimpleFoam: atmospheric-boundary-layer walls and stock Eddy3D cases
+# v14.0.0-win.14 — gpuSimpleFoam runs stock Eddy3D wind cases; transient coupled prototype
 
-Source changes in [gpuSimpleFoam](https://github.com/dhanninacs/gpuSimpleFoam) at `2c748dd`, pinned in this branch but not yet released:
+gpuSimpleFoam [`2c748dd`](https://github.com/dhanninacs/gpuSimpleFoam/commit/2c748dd) (was `3aa35a2`):
 
 - `gpuSimpleFoam` now runs a stock Eddy3D wind case (#6):
   - the rough-ground `nutAtmosphericBoundaryLayerWallFunction` (`z0` from `atmosphericBoundaryLayerProperties`) and the `atmosphericBoundaryLayerVelocity` / `...TurbulentKineticEnergy` / `...TurbulentEpsilon` inlet conditions;
@@ -16,6 +16,13 @@ Source changes in [gpuSimpleFoam](https://github.com/dhanninacs/gpuSimpleFoam) a
   - `amgxAdaptiveSetup` / `amgxAdaptFactor` rebuild the pressure hierarchy early when a pass needs several times its post-setup iterations.
 - Still refused by name: other `fvConstraints`, other RAS models, transient runs.
 - The front end now links OpenFOAM's `atmosphericModels`; `scripts/build-gpusimple.sh` builds that library when the cross-build has not.
+- Checked on an RTX 4000 Ada (#10): the Eddy3D `merry` case (realizableKE, Spalding, `limited 0.5`, a porous tree, `limitMag`) matches `foamRun` (U within 0.016 %, k/epsilon/nut within 0.03 %); `windAroundBuildingsPorous` matches win.13 and is 6-9 % faster; the adaptive AmgX setup is 16-17 % faster than the default on both Eddy3D cases.
+
+coupledSimpleFoam [`87898ee`](https://github.com/dhanninacs/coupledSimpleFoam/commit/87898ee) (was `d1a8810`):
+
+- `controlDict` function objects run every outer iteration, and the `residuals` function object records the coupled p-U residuals (coupledSimpleFoam#7, from @kastnerp).
+- Conjugate runs report the temperature periodicity across cyclic pairs; new `cyclicConjugate` tutorial (coupledSimpleFoam#8, for coupledSimpleFoam#1).
+- `COUPLED { transient yes; }`: a first-order (implicit Euler) transient p-U mode, laminar only (#3). Within 1.1e-2 of `foamRun` PISO on the Re 100 cavity at the same time step; coupledSimpleFoam `doc/USAGE.md` 4.9 has the measurements and limits.
 
 # v14.0.0-win.13 — gpuSimpleFoam: the whole SIMPLE iteration on the GPU
 

@@ -24,7 +24,13 @@ cross toolchain. Running the result does not require Linux, MSYS2, WSL or Bash.
 
 ## Current release
 
-v14.0.0-win.13 — 9 December 2026. Adds gpuSimpleFoam (bin/amgx, run from the shell as
+v14.0.0-win.14 — 10 December 2026. gpuSimpleFoam runs stock Eddy3D wind cases:
+atmospheric-boundary-layer inlet and nutAtmosphericBoundaryLayerWallFunction, nutUSpaldingWallFunction,
+nutkRoughWallFunction, realizableKE, slip, limited Laplacians, several porosityForce zones and one
+limitMag fvConstraint. coupledSimpleFoam adds controlDict function objects (with coupled p-U
+residuals) and COUPLED { transient yes; } (first-order, laminar).
+
+v14.0.0-win.13 — 9 December 2026. Added gpuSimpleFoam (bin/amgx, run from the shell as
 `gpuSimpleFoam`): foamRun -solver incompressibleFluid for steady cases (laminar or kEpsilon
 with wall functions, porosityForce, inletOutlet, symmetry) with the whole outer iteration
 on one NVIDIA GPU. 0.017 s per iteration on a 185k-cell outdoor wind case, 5x foamRun on

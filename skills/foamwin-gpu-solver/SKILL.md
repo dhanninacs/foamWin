@@ -28,7 +28,7 @@ no `COUPLED` dictionary and no `pseudoCo` tuning.
 gpuSimpleFoam *> log.gpu        # in the foamRun case directory
 ```
 
-- **Scope** (the last four entries are in the next build, after gpuSimpleFoam `3aa35a2`):
+- **Scope** (`realizableKE`, the ABL and Spalding conditions, `slip`, limited Laplacians and `limitMag` need win.14):
   - laminar or RAS `kEpsilon` / `realizableKE` with `kqRWallFunction`,
     `epsilonWallFunction` and `nutkWallFunction` (or `nutUSpaldingWallFunction`,
     or the atmospheric-boundary-layer `nutAtmosphericBoundaryLayerWallFunction`);
