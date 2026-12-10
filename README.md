@@ -106,6 +106,15 @@ longer fail, and the suite fails. Tolerances come from measurement and are recor
 GPU checks report SKIP without the CUDA runtime; `-SkipParallel` skips the MS-MPI check. Run it
 before each release; the release notes say which checks ran.
 
+### GPU benchmarks
+
+`scripts/bench-gpu.ps1 -RuntimeRoot <install> -OutputDirectory <new-folder>` times the GPU solvers
+against `foamRun` on several MS-MPI ranks, on the same public cases scaled from 33k to 1M cells
+(`-Sizes` sets the ladder, `-Cores` the ranks). It reports the median time per step after the
+10th step, the wall time to converge for the steady cases, and the size from which each GPU solver
+is faster, in `results.md` with the hardware: attach that file to an issue to share your GPU's
+numbers.
+
 ## Limitations
 
 - Optional Microsoft MPI enables local parallel solving and snappyHexMesh; serial fallback remains available.
