@@ -8,6 +8,8 @@
 #   FOAM_APPBIN/amgx/gpuSimple.dll       its CUDA part (nvcc + MSVC, from
 #                                        scripts/build-gpusimple.ps1 at the same
 #                                        commit, GPUSIMPLE_WINDOWS_BUILD)
+#   FOAM_APPBIN/amgx/libgpuAMGSolvers.dll  solver gpuAMG for any solver, when
+#                                        the commit has src/gpuAMGSolvers
 # beside amgxsh.dll and MSVC's C++ runtime, which build-coupled.sh installs.
 # The front end calls gpuSimple.dll through its plain C API only, so MinGW
 # links the MSVC import library, as it does for AmgX. The CUDA runtime is
@@ -58,6 +60,18 @@ test -f "$FOAM_LIBBIN/libatmosphericModels.dll" \
 )
 test -f "$FOAM_APPBIN/amgx/gpuSimpleFoam.exe"
 cp "$GPUSIMPLE_WINDOWS_BUILD/gpuSimple.dll" "$FOAM_APPBIN/amgx/"
+# solver gpuAMG for any solver's symmetric equations (libs ("libgpuAMGSolvers.so");
+# p { solver gpuAMG; }), from gpuSimpleFoam commits that have it, installed
+# beside gpuSimple.dll in bin/amgx as libamgxSolvers.dll is.
+if [ -d "$GPUSIMPLE_BUILD_ROOT/src/gpuAMGSolvers" ]; then
+    (
+        export FOAM_USER_LIBBIN=$FOAM_APPBIN/amgx
+        export GS_LIBDIR="$GPUSIMPLE_BUILD_ROOT/lib" GS_RPATH=
+        cd "$GPUSIMPLE_BUILD_ROOT/src/gpuAMGSolvers" && wmake -j"$JOBS" libso
+    )
+    x86_64-w64-mingw32-objdump -p "$FOAM_APPBIN/amgx/libgpuAMGSolvers.dll" | grep 'DLL Name: gpuSimple.dll' > /dev/null
+    echo "Built $FOAM_APPBIN/amgx/libgpuAMGSolvers.dll"
+fi
 # Not `grep -q`: it stops reading early, and under pipefail objdump's broken pipe fails the check.
 x86_64-w64-mingw32-objdump -p "$FOAM_APPBIN/amgx/gpuSimpleFoam.exe" | grep 'DLL Name: gpuSimple.dll' > /dev/null
 echo "Built $FOAM_APPBIN/amgx/gpuSimpleFoam.exe (gpuSimpleFoam $GPUSIMPLE_COMMIT)"

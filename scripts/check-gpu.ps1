@@ -246,6 +246,29 @@ Invoke-Check -Name 'solver AmgX vs GAMG, 2 ranks' -Fixture 'cavityTransient' -Fi
     -Test { decomposePar -force *> log.decomposePar; & $env:FOAM_MPIEXEC -n 2 foamRun.exe -parallel } `
     -Perturb $nuCase
 
+# 8-9. solver gpuAMG (libgpuAMGSolvers, gpuSimpleFoam's own AMG) in foamRun, as 6-7, from the first
+#      FoamWin build that ships it. measured on Linux 2.7e-12 and, 2 ranks, 2.0e-12 (control 9.7e-3)
+$haveGpuAmg = $haveGpu -and (Test-Path -LiteralPath "$env:FOAM_APPBIN/amgx/libgpuAMGSolvers.dll")
+$gpuAmgP = {
+    param($case)
+    Add-Content -LiteralPath (Join-Path $case 'system/controlDict') 'libs ("libgpuAMGSolvers.so");'
+    Set-Entry $case 'system/fvSolution' 'solvers/p/solver' 'gpuAMG'
+}
+if ($haveGpuAmg) {
+    Invoke-Check -Name 'solver gpuAMG vs GAMG, serial' -Fixture 'cavityTransient' -Fields 'p', 'U' -Tolerance 1e-9 -Gpu `
+        -Ref { foamRun } -Prepare $gpuAmgP -Test { foamRun } -Perturb $nuCase
+    Invoke-Check -Name 'solver gpuAMG vs GAMG, 2 ranks' -Fixture 'cavityTransient' -Fields 'p', 'U' -Tolerance 1e-9 -Gpu -Mpi -Reconstruct `
+        -Ref { decomposePar -force *> log.decomposePar; & $env:FOAM_MPIEXEC -n 2 foamRun.exe -parallel } `
+        -Prepare $gpuAmgP `
+        -Test { decomposePar -force *> log.decomposePar; & $env:FOAM_MPIEXEC -n 2 foamRun.exe -parallel } `
+        -Perturb $nuCase
+}
+else {
+    foreach ($n in 'solver gpuAMG vs GAMG, serial', 'solver gpuAMG vs GAMG, 2 ranks') {
+        $results.Add([pscustomobject]@{ Check = $n; Result = 'SKIP'; Detail = 'no bin/amgx/libgpuAMGSolvers.dll' })
+    }
+}
+
 # ------------------------------------------------------------------------------------- report
 
 ''

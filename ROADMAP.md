@@ -40,7 +40,11 @@ Small items that make every later step checkable.
 Status: started. gpuSimpleFoam has it as an opt-in, `gpuAMG yes;` in the `p` dictionary
 ([gpuSimpleFoam#7](https://github.com/dhanninacs/gpuSimpleFoam/pull/7),
 [#8](https://github.com/dhanninacs/gpuSimpleFoam/pull/8)). On an RTX 4000 Ada its pressure solves
-are 1.5-4x faster than AmgX's from 185k to 4.1M cells. Next: the `lduMatrix` solver.
+are 1.5-4x faster than AmgX's from 185k to 4.1M cells. It is also an `lduMatrix` solver,
+`solver gpuAMG;`, for the symmetric equations of any OpenFOAM solver, serial or `-parallel`
+([gpuSimpleFoam#9](https://github.com/dhanninacs/gpuSimpleFoam/pull/9)). In `foamRun` it is 10-25% faster per
+step than `solver AmgX;` at 1-1.7M cells. Next: GPU-side assembly in parallel runs, and gpuAMG for
+coupledSimpleFoam's pressure block.
 
 - Aggregation AMG with the V-cycle in FP32, inside an FP64 conjugate-gradient solve.
 - The Krylov loop stays on the GPU (CUDA graphs), and the hierarchy is reused across iterations while the
