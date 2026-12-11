@@ -24,6 +24,14 @@ cross toolchain. Running the result does not require Linux, MSYS2, WSL or Bash.
 
 ## Current release
 
+v14.0.0-win.17 — 11 December 2026. gpuAMG, FoamWin's own GPU pressure solver (aggregation AMG
+in single precision inside a double-precision CG, the CG loop on the GPU as a CUDA graph). In
+gpuSimpleFoam it is opt-in with gpuAMG yes; in the p dictionary, 1.5-4x faster than AmgX on an RTX
+4000 Ada. bin/amgx/libgpuAMGSolvers.dll makes it an OpenFOAM linear solver for any solver:
+libs ("libgpuAMGSolvers.so"); and solver gpuAMG; for symmetric equations (p, pcorr, p_rgh), serial
+or -parallel, matching GAMG to 1e-11; 7-34% faster per step than solver AmgX; at 1-1.7M cells.
+gpuAMGKeepWarm (seconds, default 10) keeps the GPU clocked up between solves.
+
 v14.0.0-win.16 — 11 December 2026. solver AmgX; (libamgxSolvers) runs under -parallel: the
 ranks gather the matrix to one GPU, with processor and cyclic patches, and match GAMG to 1e-11 on
 the same decomposition; symmetric matrices (p, pcorr) default to PCG with L1-Jacobi, about twice as

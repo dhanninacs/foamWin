@@ -1,3 +1,19 @@
+# v14.0.0-win.17 — gpuAMG: FoamWin's own GPU pressure solver, in gpuSimpleFoam and as `solver gpuAMG;` for any solver
+
+gpuSimpleFoam [`371bde6`](https://github.com/dhanninacs/gpuSimpleFoam/commit/371bde6) (was `d88c7ae`; gpuSimpleFoam#7, #8, #9):
+
+- **gpuAMG**, an aggregation-AMG preconditioned conjugate-gradient solver written for this project: the multigrid cycle runs in single precision inside a double-precision CG, the CG loop runs on the GPU as a CUDA graph, and the hierarchy is reused while the mesh does not change. It is aimed at cards with slow double precision, where AmgX is weakest.
+- **In gpuSimpleFoam**, opt-in with `gpuAMG yes;` in the `p` solver dictionary. On an RTX 4000 Ada its pressure solves are 1.5–4× faster than AmgX's from 185k to 4.1M cells; the 185k-cell wind case runs 3000 iterations in 34 s instead of 61 s. AmgX stays the default.
+- **`solver gpuAMG;` for any solver** (`bin/amgx/libgpuAMGSolvers.dll`): load `libs ("libgpuAMGSolvers.so");` and name it for symmetric equations (p, pcorr, p_rgh). Serial or `-parallel` (the ranks gather to one GPU, as `solver AmgX;` does), with processor and cyclic patches. Asymmetric equations are refused by OpenFOAM's own solver selection.
+  - Matches GAMG to 1e-11..1e-13 on cavity, pitzDaily and channel395, serial and on 4 ranks.
+  - In `foamRun` it is 7–34 % faster per step than `solver AmgX;` at 1–1.7M cells, with a third of the iterations.
+  - `gpuAMGKeepWarm` (seconds, default 10) keeps the GPU at working clocks between solves; without it the card drops to idle clocks while OpenFOAM assembles, and a 1.7M-cell solve took 4× longer. `gpuAMGKeepWarm 0;` turns it off. `gpuAMGTiming yes` prints the milliseconds of each phase.
+
+FoamWin:
+
+- `scripts/check-gpu.ps1` gains checks 8 and 9: `solver gpuAMG` against GAMG on the transient cavity, serial and on 2 MS-MPI ranks, each with a control that must fail.
+- The GPU skill describes `solver gpuAMG;`, and no longer says `solver AmgX;` is serial only (it runs under `-parallel` since win.16).
+
 # v14.0.0-win.16 — `solver AmgX;` under -parallel; coupled AmgX smoother fallback; gpuSimpleFoam support matrix; GPU checks and benchmarks
 
 coupledSimpleFoam [`5a47b49`](https://github.com/dhanninacs/coupledSimpleFoam/commit/5a47b49) (was `87898ee`).

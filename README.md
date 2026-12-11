@@ -14,7 +14,7 @@ validation details, limitations and the application attachment guide.
 
 ## Download and install
 
-The latest release is **v14.0.0-win.16**: `solver AmgX;` runs under `-parallel` (the ranks gather the matrix to one GPU), coupledSimpleFoamAmgX no longer stalls or diverges with its default smoother, `gpuSimpleFoam` documents what it supports and honours `pRefPoint`, and `scripts/check-gpu.ps1` and `scripts/bench-gpu.ps1` check and time the GPU solvers. v14.0.0-win.15: `gpuSimpleFoam` runs `controlDict` function objects on current fields and records its GPU residuals in the `residuals` function object. v14.0.0-win.14: `gpuSimpleFoam` runs stock Eddy3D wind cases (atmospheric-boundary-layer inlet and rough-ground walls, Spalding, `realizableKE`, `slip`, several porous zones, `limitMag`), and coupledSimpleFoam gains controlDict function objects and a first-order transient mode. v14.0.0-win.13 added `gpuSimpleFoam`, OpenFOAM's steady SIMPLE solver (laminar or `kEpsilon`, porous zones) with the whole outer iteration on an NVIDIA GPU, 5× `foamRun` on 10 cores on an outdoor wind case. v14.0.0-win.12: coupledSimpleFoam's GPU build adds `relTolReduction` (each AmgX solve cuts its own residual by a set factor) and a faster host-side assembly, and its documentation gives the settings for outdoor wind cases (`pseudoCo 5`). v14.0.0-win.11: coupledSimpleFoam applies `constant/fvModels` and `system/fvConstraints` (porous zones and other momentum sources) on all three builds, and its conjugate temperature assembly is faster with the same answers. v14.0.0-win.10 made Gauss-Seidel the default AmgX smoother, took the CUDA 12 runtime from pip wheels without administrator rights (`FOAMWIN_CUDA_BIN`) and added `of14-env.ps1 -Gpu`. v14.0.0-win.9 added NVIDIA AmgX for any solver's equations (`libs ("libamgxSolvers.so"); solver AmgX;`), so transient `foamRun` runs can solve their pressure on the GPU, through adaptive mesh refinement too. v14.0.0-win.8 made:
+The latest release is **v14.0.0-win.17**: gpuAMG, FoamWin's own GPU pressure solver (single-precision multigrid inside a double-precision CG), is an opt-in for `gpuSimpleFoam` (`gpuAMG yes;`) and an OpenFOAM linear solver for any solver (`libs ("libgpuAMGSolvers.so"); solver gpuAMG;`), serial or `-parallel`. v14.0.0-win.16: `solver AmgX;` runs under `-parallel` (the ranks gather the matrix to one GPU), coupledSimpleFoamAmgX no longer stalls or diverges with its default smoother, `gpuSimpleFoam` documents what it supports and honours `pRefPoint`, and `scripts/check-gpu.ps1` and `scripts/bench-gpu.ps1` check and time the GPU solvers. v14.0.0-win.15: `gpuSimpleFoam` runs `controlDict` function objects on current fields and records its GPU residuals in the `residuals` function object. v14.0.0-win.14: `gpuSimpleFoam` runs stock Eddy3D wind cases (atmospheric-boundary-layer inlet and rough-ground walls, Spalding, `realizableKE`, `slip`, several porous zones, `limitMag`), and coupledSimpleFoam gains controlDict function objects and a first-order transient mode. v14.0.0-win.13 added `gpuSimpleFoam`, OpenFOAM's steady SIMPLE solver (laminar or `kEpsilon`, porous zones) with the whole outer iteration on an NVIDIA GPU, 5× `foamRun` on 10 cores on an outdoor wind case. v14.0.0-win.12: coupledSimpleFoam's GPU build adds `relTolReduction` (each AmgX solve cuts its own residual by a set factor) and a faster host-side assembly, and its documentation gives the settings for outdoor wind cases (`pseudoCo 5`). v14.0.0-win.11: coupledSimpleFoam applies `constant/fvModels` and `system/fvConstraints` (porous zones and other momentum sources) on all three builds, and its conjugate temperature assembly is faster with the same answers. v14.0.0-win.10 made Gauss-Seidel the default AmgX smoother, took the CUDA 12 runtime from pip wheels without administrator rights (`FOAMWIN_CUDA_BIN`) and added `of14-env.ps1 -Gpu`. v14.0.0-win.9 added NVIDIA AmgX for any solver's equations (`libs ("libamgxSolvers.so"); solver AmgX;`), so transient `foamRun` runs can solve their pressure on the GPU, through adaptive mesh refinement too. v14.0.0-win.8 made:
   - the GPU solver run on Windows Server over Remote Desktop, as every executable is now Terminal-Server aware;
   - conjugate heat transfer run on the CPU builds too, including periodic (cyclic) cells;
   - the CPU coupled solver's BiCGSTAB backend about 10× faster.
@@ -331,7 +331,7 @@ for AmgX's license texts.
 ### gpuSimpleFoam: segregated SIMPLE on an NVIDIA GPU
 
 `bin/amgx/gpuSimpleFoam.exe` (with `gpuSimple.dll`) is
-[gpuSimpleFoam](https://github.com/dhanninacs/gpuSimpleFoam) at `3aa35a2`.
+[gpuSimpleFoam](https://github.com/dhanninacs/gpuSimpleFoam) at `371bde6`.
 It is `foamRun -solver incompressibleFluid` for steady cases with the whole outer iteration on one GPU:
 - momentum;
 - the pressure equation (AmgX);
@@ -365,6 +365,19 @@ Measured on OpenFOAM's `windAroundBuildings` with a porous vegetation zone (185k
 | `foamRun`, 10 MPI ranks | 0.082 | ~11 s | 247 s |
 | `foamRun`, serial | 0.32 | ~81 s | – |
 | `coupledSimpleFoamAmgX`, `pseudoCo 5` | 0.51 | ~51 s | – |
+
+`gpuAMG yes;` in the `p` solver dictionary replaces AmgX for the pressure equation with gpuAMG,
+FoamWin's own solver, which is 1.5–4× faster on this card. The same solver is available to any
+OpenFOAM solver through `bin/amgx/libgpuAMGSolvers.dll`, for symmetric equations (p, pcorr,
+p_rgh), serial or under `-parallel`:
+
+```c++
+libs ("libgpuAMGSolvers.so");                         // system/controlDict
+p      { solver gpuAMG; tolerance 1e-6; relTol 0.01; }  // system/fvSolution
+pFinal { $p; relTol 0; }
+```
+
+See gpuSimpleFoam's README for its options (`gpuAMGKeepWarm`, `gpuAMGTiming`) and measurements.
 
 To build it, run `scripts\build-gpusimple.ps1` on Windows for `gpuSimple.dll`
 (nvcc and MSVC, against the AmgX build above). Then run `scripts/build-gpusimple.sh`

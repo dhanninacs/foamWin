@@ -151,10 +151,26 @@ pcorr  { solver AmgX; tolerance 1e-2; relTol 0; }      // needed with a refiner
 ```
 
 Load the FoamWin shell with the CUDA Toolkit installed (it puts `bin/amgx` on PATH). It follows
-the `refiner` (adaptive mesh refinement). Serial only, no cyclic or processor interfaces. **Only
+the `refiner` (adaptive mesh refinement), and from win.16 runs under `-parallel` (the ranks gather
+the matrix to one GPU) with processor and cyclic patches. **Only
 for large meshes**: every GPU solve has a fixed latency, so on tens of thousands of cells PCG or
 GAMG on the CPU is faster (a 5k-cell cylinder ran 9x slower on AmgX). A transient coupled
 (PIMPLE) GPU solver does not exist yet.
+
+### solver gpuAMG (win.17+)
+
+`bin/amgx/libgpuAMGSolvers.dll` offers FoamWin's own GPU solver the same way, for symmetric
+equations only (p, pcorr, p_rgh; an asymmetric one gets OpenFOAM's "Unknown asymmetric matrix
+solver"). Prefer it over `solver AmgX;` for pressure: 7-34 % faster per step at 1-1.7M cells.
+
+```c++
+libs ("libgpuAMGSolvers.so");                         // system/controlDict
+p      { solver gpuAMG; tolerance 1e-6; relTol 0.01; }  // system/fvSolution
+```
+
+Serial or `-parallel`. `gpuAMGKeepWarm <seconds>` (default 10, 0 = off) keeps the GPU at working
+clocks between solves; `gpuAMGTiming yes` prints per-phase milliseconds. In `gpuSimpleFoam`,
+`gpuAMG yes;` in the `p` dictionary uses it instead of AmgX.
 
 ## Robustness and configuration (win.10+)
 
