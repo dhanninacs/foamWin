@@ -11,6 +11,8 @@ FoamWin's own ground:
 - **Windows-native** OpenFOAM, with no WSL, Docker or MSYS2 at run time.
 - **OpenFOAM Foundation v14.**
 - **Heat transfer.** The coupled p-U solver and conjugate heat transfer, on the CPU and on the GPU.
+- **CPU clusters as well as GPUs.** The coupled solver should be the fast choice on a workstation or
+  an HPC cluster without a GPU too, for plain, CHT and multi-region cases.
 - **Workstation and consumer GPUs.** Most of them run FP64 at 1/32 to 1/64 of their FP32 rate, so a GPU
   solver that is fast only on data-centre cards misses most FoamWin users.
 
@@ -60,16 +62,60 @@ coupledSimpleFoam's pressure block.
 - Solve the conjugate energy system on the GPU.
 - Keeps the coupled algorithm's lower iteration count and adds the resident-GPU gain on top.
 
-**Status (2026-12-11):** started. gpuSimpleFoam runs a coupledSimpleFoam case on the GPU when
-`fvSolution` has a `COUPLED` dictionary
-([gpuSimpleFoam#10](https://github.com/dhanninacs/gpuSimpleFoam/pull/10)): the block system is
-assembled on the GPU and solved there, matching coupledSimpleFoam to round-off. Its own block AMG
-solver, gpuAMG ([gpuSimpleFoam#11](https://github.com/dhanninacs/gpuSimpleFoam/pull/11)), made the
-linear solves 5-10x faster than block AmgX and whole runs 2-4x faster at 262k-1M cells. Next:
-keeping the hierarchy between solves (its setup is now a large share at 1M cells), porosity and
-`limitMag`, then the conjugate energy system. Not in a FoamWin release yet.
+**Status (2026-12-11):** the planned pieces are done and merged; none is in a FoamWin release yet.
 
-## Phase 4: transient
+- gpuSimpleFoam runs a coupledSimpleFoam case on the GPU when `fvSolution` has a `COUPLED`
+  dictionary ([gpuSimpleFoam#10](https://github.com/dhanninacs/gpuSimpleFoam/pull/10)). The
+  block system is assembled and solved there, matching coupledSimpleFoam to round-off.
+- Its own block AMG, gpuAMG ([#11](https://github.com/dhanninacs/gpuSimpleFoam/pull/11)), made
+  the linear solves 5-10x faster than block AmgX. Reusing its hierarchy for 30 solves
+  ([#12](https://github.com/dhanninacs/gpuSimpleFoam/pull/12)) took another 20-25% off.
+- `porosityForce` and `limitMag` ([#13](https://github.com/dhanninacs/gpuSimpleFoam/pull/13))
+  work as in coupledSimpleFoam.
+- Energy and conjugate heat transfer
+  ([#14](https://github.com/dhanninacs/gpuSimpleFoam/pull/14)) assemble the fluid and solid
+  temperatures as one system on the GPU. They match coupledSimpleFoam to 1e-10, and a
+  553k-cell conjugate case ran in 32 s against 1020 s.
+- Next: reuse the temperature solve's hierarchy, which is now most of each iteration.
+
+## Phase 4: the coupled solver on CPU clusters
+
+Many users have no GPU but do have a workstation or a cluster. coupledSimpleFoam's
+outer-iteration count barely grows with the mesh (21 to 29 from 269k to 2.15M cells, against
+SIMPLE's 221 to 555). So the CPU solver should win wherever the meshes are large, provided each
+iteration is cheap and the work spreads over nodes. Today it does neither well enough:
+
+- **Small cases lose.** Below about 300k cells, segregated SIMPLE is still faster, because a
+  coupled iteration costs far more than a SIMPLE one.
+- **It scales only to about six cores.** On the 2.15M-cell duct the tuned configuration takes
+  213 s on 6 ranks and 216 s on 20. The cause is memory bandwidth, not the algorithm, and that
+  is exactly what more nodes add, provided the solver communicates little.
+- **The fast setup has to be tuned by hand.** The 2.3x win at 2.15M cells needs a
+  hand-written PETSc options string (`doc/BENCHMARKS.md` 9.2), and it costs time on small meshes.
+- **Conjugate heat transfer is serial.** Under `-parallel` the energy solve stops at start-up
+  ("the conjugate energy solve is serial"), so a CHT case can't use a cluster at all.
+- **Multi-region means conjugate solids only.** There are no multiple fluid regions, and no
+  case with several fluids and several solids.
+
+Goal: coupledSimpleFoam faster than `foamRun` / `foamMultiRun` on the same cores for plain,
+CHT and multi-region cases from about 100k cells up, with no hand tuning, scaling across nodes.
+
+| Step | What | Measured by |
+| --- | --- | --- |
+| 4.1 Measure | Extend the Phase 1 harness to MPI on Linux and Windows (MS-MPI). Strong scaling 1 to 4 nodes, weak scaling at 0.5M cells per node, time per section (`timing yes` already splits it). Public cases only: cavity, ductKE, heatedDuct, the conjugate slab, and a multi-region one. | A baseline table. Every later step must beat it. |
+| 4.2 Cheaper iterations | Assemble straight into a fixed CSR pattern with precomputed slots, as the GPU mode does, instead of triplets every outer iteration. Thread the face loops with OpenMP inside each MPI rank (hybrid). Remove the temporary fields in the Rhie-Chow and flux steps. | Assembly + flux time per iteration, at 1 and 24 cores. |
+| 4.3 Our block AMG on the CPU | Port gpuAMG's block solver: pairwise aggregation on the pressure couplings, Galerkin 4x4 blocks, block-Jacobi smoothing, K-cycle, the cycle in FP32 inside an FP64 Krylov loop, hierarchy reuse. FP32 halves the memory traffic, the CPU's limit. Distributed: aggregate within each rank and gather the coarse levels onto fewer ranks. PETSc's Schur-hypre stays as the fallback. | Linear-solve time against the tuned PETSc configuration on the 2.15M-cell duct, and scaling past 6 cores. |
+| 4.4 Defaults that need no tuning | Pick the solver, tolerances (adaptive Eisenstat-Walker), and reuse interval from the mesh size and the rank count. The tuned large-case recipe becomes automatic, and a small case gets a cheap one. | The harness at the old default against the new one, on every case. |
+| 4.5 Parallel conjugate heat transfer | Decompose fluid and solid regions together (`decomposePar -allRegions`). Each rank assembles its fluid and solid rows into one distributed temperature system, with interface faces that may cross ranks (the mapped patches' own parallel mapping). Solve it with 4.3's scalar AMG. Remove the serial-only refusal. | The conjugate slab and heatedDuct-CHT agree with the serial run to 1e-10 on 1 to 16 ranks. Wall time against `foamMultiRun` on the same cores. |
+| 4.6 Multi-region | Several fluid regions, each with its own p-U block system, solved in one call (block-diagonal across regions, so ranks stay balanced), plus several solids in one energy system. Make it read `foamMultiRun`'s case layout (`regionSolvers`), so an existing CHT case runs unchanged. | A public multi-region case (two fluids, one solid) against `foamMultiRun`. |
+| 4.7 Small cases | Below the crossover: reuse the direct solver's symbolic factorisation, skip the Schur split when a single-level solve is enough, and lower the per-iteration fixed cost. | The crossover with SIMPLE moves from about 300k cells down toward 100k. |
+| 4.8 Clusters in practice | Build recipes for PETSc and hypre (Spack on Linux, the FoamWin ZIP on Windows), SLURM and MS-MPI examples, process pinning and hybrid MPI x OpenMP guidance, and a `coupledSimpleFoam -parallel` check in CI. | A documented run of the 2.15M-cell duct on 4 nodes. |
+
+Order: 4.1 first. Then 4.2 and 4.5 can run in parallel: 4.2 changes only the p-U assembly, and
+4.5 only the energy system. 4.3 comes after 4.2, then 4.4, 4.6, 4.7 and 4.8. The CPU block AMG
+(4.3) shares its design with the GPU's, so the two solvers improve together.
+
+## Phase 5: transient
 
 - Turbulence and energy in coupledSimpleFoam's transient mode, and second-order time
   ([foamWin#3](https://github.com/dhanninacs/foamWin/issues/3)).
