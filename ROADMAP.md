@@ -111,9 +111,22 @@ CHT and multi-region cases from about 100k cells up, with no hand tuning, scalin
 | 4.7 Small cases | Below the crossover: reuse the direct solver's symbolic factorisation, skip the Schur split when a single-level solve is enough, and lower the per-iteration fixed cost. | The crossover with SIMPLE moves from about 300k cells down toward 100k. |
 | 4.8 Clusters in practice | Build recipes for PETSc and hypre (Spack on Linux, the FoamWin ZIP on Windows), SLURM and MS-MPI examples, process pinning and hybrid MPI x OpenMP guidance, and a `coupledSimpleFoam -parallel` check in CI. | A documented run of the 2.15M-cell duct on 4 nodes. |
 
-Order: 4.1 first. Then 4.2 and 4.5 can run in parallel: 4.2 changes only the p-U assembly, and
-4.5 only the energy system. 4.3 comes after 4.2, then 4.4, 4.6, 4.7 and 4.8. The CPU block AMG
-(4.3) shares its design with the GPU's, so the two solvers improve together.
+Order, revised after the baseline ([coupledSimpleFoam doc/CPU-HPC.md](https://github.com/dhanninacs/coupledSimpleFoam/blob/main/doc/CPU-HPC.md)
+has the research, the numbers and the reasons): 4.1, 4.5, 4.4, 4.3, 4.6, 4.2, then 4.7 and 4.8.
+Assembly is only 5-8% of an iteration, so 4.2 moved down; the linear solves are the rest.
+
+**Status (2026-12-12):**
+
+- **4.1 done** ([coupledSimpleFoam#15](https://github.com/dhanninacs/coupledSimpleFoam/pull/15)): `tools/cpu-bench`,
+  and a baseline on an i9-13900. The coupled method was 5-7x faster than `foamRun` on a
+  heated duct, 1.1-1.2x slower on a closed cavity, and 2.5x slower than `foamMultiRun` on one
+  core for CHT, where it could not run in parallel at all.
+- **4.5 done** ([#16](https://github.com/dhanninacs/coupledSimpleFoam/pull/16),
+  [#17](https://github.com/dhanninacs/coupledSimpleFoam/pull/17)): the conjugate temperature goes through
+  PETSc BiCGStab + BoomerAMG and runs under `-parallel`, with interface pairs matched across ranks.
+  On a 590k-cell fluid-solid case: 27.6 s on 1 rank, 12.4 s on 4 and 11.8 s on 8, against
+  `foamMultiRun`'s 195.8 s on 1 (4-7x faster at every rank count measured).
+- Next: 4.4 (the cavity needs about 100 outer iterations with the duct-tuned recipe), then 4.3.
 
 ## Phase 5: transient
 
