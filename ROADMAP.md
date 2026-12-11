@@ -126,7 +126,13 @@ Assembly is only 5-8% of an iteration, so 4.2 moved down; the linear solves are 
   PETSc BiCGStab + BoomerAMG and runs under `-parallel`, with interface pairs matched across ranks.
   On a 590k-cell fluid-solid case: 27.6 s on 1 rank, 12.4 s on 4 and 11.8 s on 8, against
   `foamMultiRun`'s 195.8 s on 1 (4-7x faster at every rank count measured).
-- Next: 4.4 (the cavity needs about 100 outer iterations with the duct-tuned recipe), then 4.3.
+- **4.4 done** ([#18](https://github.com/dhanninacs/coupledSimpleFoam/pull/18)): entries a case leaves
+  out of `COUPLED` are chosen from the case (PETSc above 20,000 cells or in parallel, pseudo-time
+  damping at `pseudoCo 10`, adaptive tolerance, preconditioner reuse), and the tuned PETSc string
+  is the default. Pseudo-time damping no longer changes the converged answer. With a bare
+  dictionary on 8 ranks the 512k cavity takes 62.3 s against `foamRun`'s 219.3 s (it was slower
+  before) and the 512k duct 32.5 s against 113.1 s. The cavity still needs 67 outer iterations.
+- Next: 4.3 (a CPU block AMG; the p-U solve is still most of each iteration).
 
 ## Phase 5: transient
 
