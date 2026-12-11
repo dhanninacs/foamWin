@@ -60,6 +60,14 @@ coupledSimpleFoam's pressure block.
 - Solve the conjugate energy system on the GPU.
 - Keeps the coupled algorithm's lower iteration count and adds the resident-GPU gain on top.
 
+**Status (2026-12-11):** started. gpuSimpleFoam runs a coupledSimpleFoam case on the GPU when
+`fvSolution` has a `COUPLED` dictionary
+([gpuSimpleFoam#10](https://github.com/dhanninacs/gpuSimpleFoam/pull/10)): the block system is
+assembled on the GPU and solved there by block AmgX, matching coupledSimpleFoam to round-off and
+2x faster on the whole run at 262k and 1M cells. Next: a faster coupled linear solver (the block
+AmgX solve is now nearly all of an iteration), porosity and `limitMag`, then the conjugate energy
+system. Not in a FoamWin release yet.
+
 ## Phase 4: transient
 
 - Turbulence and energy in coupledSimpleFoam's transient mode, and second-order time
