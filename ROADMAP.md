@@ -139,7 +139,14 @@ Assembly is only 5-8% of an iteration, so 4.2 moved down; the linear solves are 
   on 8 ranks takes 42.7 s (`foamRun` 219.3 s); on the 512k duct 1.33-1.38x. The 2x target is not
   fully met: a third of the solve is PETSc's own `MatMult` and orthogonalisation, and on the duct the
   temperature solve is now half the run.
-- Next: 4.6 (multi-region, reading `foamMultiRun`'s layout).
+- **4.6 one-fluid part done** ([#20](https://github.com/dhanninacs/coupledSimpleFoam/pull/20)): a
+  `foamMultiRun` case with one fluid region and any number of solids runs unchanged. That covers
+  `regionSolvers`, the fluid's `thermoType`, `p_rgh`, `coupledTemperature` interfaces between any two
+  regions (solid-solid included), and `heatSource` fvModels in solids. On OpenFOAM's 3-region
+  `multiRegion/CHT/heatedDuct` it takes 6.4 s on 1 rank and 2.6 s on 8, against steady
+  `foamMultiRun`'s 100.1 s and 25.9 s. Temperatures agree to 0.05 K in the solids and 0.3 K in the fluid.
+- Next: the rest of 4.6, several fluid regions (OpenFOAM's `shellAndTubeHeatExchanger`: two fluids,
+  one solid), then 4.2.
 
 ## Phase 5: transient
 
