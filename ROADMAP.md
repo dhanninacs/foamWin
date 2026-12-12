@@ -132,7 +132,14 @@ Assembly is only 5-8% of an iteration, so 4.2 moved down; the linear solves are 
   is the default. Pseudo-time damping no longer changes the converged answer. With a bare
   dictionary on 8 ranks the 512k cavity takes 62.3 s against `foamRun`'s 219.3 s (it was slower
   before) and the 512k duct 32.5 s against 113.1 s. The cavity still needs 67 outer iterations.
-- Next: 4.3 (a CPU block AMG; the p-U solve is still most of each iteration).
+- **4.3 done** ([#19](https://github.com/dhanninacs/coupledSimpleFoam/pull/19)): `preconditioner blockAMG`,
+  a CPU port of gpuAMG's block solver (pairwise aggregation, K-cycle, single-precision block-Jacobi,
+  10-float blocks, a global coarse correction across ranks), is the PETSc default. On the 512k cavity
+  the p-U solve is 1.83x faster than fieldsplit-Schur on 1 rank and 1.71x on 8, and a bare dictionary
+  on 8 ranks takes 42.7 s (`foamRun` 219.3 s); on the 512k duct 1.33-1.38x. The 2x target is not
+  fully met: a third of the solve is PETSc's own `MatMult` and orthogonalisation, and on the duct the
+  temperature solve is now half the run.
+- Next: 4.6 (multi-region, reading `foamMultiRun`'s layout).
 
 ## Phase 5: transient
 
