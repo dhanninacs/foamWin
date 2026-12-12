@@ -151,7 +151,11 @@ Assembly is only 5-8% of an iteration, so 4.2 moved down; the linear solves are 
   after 2464 s. The heat exchanged agrees with `foamMultiRun` to 0.12%. gpuSimpleFoam runs the
   same `foamMultiRun` cases unchanged on the GPU (713 s on one GPU, temperatures within 0.17 K),
   with coupledSimpleFoam's pseudo-time damping now in its coupled mode, on by default.
-- Next: 4.2, then 4.7 and 4.8.
+- **4.2 done, short of its target:** outer iterations 6-8% faster on the 512k-cell cavity (1 and
+  8 ranks). Each cell's own block of the p-U system is now written once instead of once per face
+  (51M entries down to 35M), and the parallel residual takes a single pass. Assembly is still 5%
+  of an iteration at one rank against the 3% target; the p-U solve is 72%.
+- Next: 4.7, then 4.8.
 
 ## Phase 5: transient
 
