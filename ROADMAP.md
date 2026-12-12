@@ -76,7 +76,10 @@ coupledSimpleFoam's pressure block.
   ([#14](https://github.com/dhanninacs/gpuSimpleFoam/pull/14)) assemble the fluid and solid
   temperatures as one system on the GPU. They match coupledSimpleFoam to 1e-10, and a
   553k-cell conjugate case ran in 32 s against 1020 s.
-- Next: reuse the temperature solve's hierarchy, which is now most of each iteration.
+- The temperature solve now keeps its AmgX solver, and `conjugateRelTol` (as in coupledSimpleFoam)
+  halved a 553k-cell conjugate run (64 s to 33 s, the same answer to 5e-10). The coupled mode runs
+  seven of coupledSimpleFoam's nine tutorials, 2-D ones included, and matches them.
+- Next: cyclic patches and kOmegaSST in the GPU coupled mode.
 
 ## Phase 4: the coupled solver on CPU clusters
 
@@ -155,7 +158,12 @@ Assembly is only 5-8% of an iteration, so 4.2 moved down; the linear solves are 
   8 ranks). Each cell's own block of the p-U system is now written once instead of once per face
   (51M entries down to 35M), and the parallel residual takes a single pass. Assembly is still 5%
   of an iteration at one rank against the 3% target; the p-U solve is 72%.
-- Next: 4.7, then 4.8.
+- **4.7 done, past its target:** the serial default used the direct solver up to 20,000 cells,
+  far too slow in 3-D (a 14k-cell cavity: 254 s for 3 iterations against 5.5 s to convergence).
+  It now stops at 1,000 cells in 2-D and 500 in 3-D; the tutorials run 3-100x faster, and on one
+  core coupledSimpleFoam beats `foamRun` from about 14k cells (5.7x on a 262k-cell cavity),
+  against the 100k target. gpuSimpleFoam's coupled mode is faster than its SIMPLE from 32k cells.
+- Next: 4.8.
 
 ## Phase 5: transient
 
