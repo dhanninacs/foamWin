@@ -181,6 +181,15 @@ Assembly is only 5-8% of an iteration, so 4.2 moved down; the linear solves are 
 - A GPU-resident PIMPLE solver for incompressible flow.
 - Transient runs solve the pressure equation many times per step, so they depend on Phase 2.
 
+Status:
+
+- **5.1 done** ([coupledSimpleFoam#25](https://github.com/dhanninacs/coupledSimpleFoam/pull/25)): the
+  transient mode takes `backward` as well as Euler, several outer correctors per step, RAS turbulence,
+  the energy equation and OpenFOAM's `ddtCorr`. The new `cylinderTurek` tutorial (Schäfer–Turek 2D-2,
+  Re 100) gives St 0.2977 and Cd max 3.211 at Δt 0.005 s, against the benchmark's 0.295–0.305 and
+  3.22–3.24.
+- **Next:** transient conjugate and multi-fluid runs, then the GPU-resident PIMPLE in gpuSimpleFoam.
+
 ## FoamWin itself
 
 Along the way, as time allows:
