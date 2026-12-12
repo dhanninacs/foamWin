@@ -72,6 +72,10 @@ function Set-Entry([string]$Case, [string]$Dict, [string]$Entry, [string]$Value)
     foamDictionary -entry $Entry -set $Value (Join-Path $Case $Dict) *> $null
 }
 
+function Remove-Entry([string]$Case, [string]$Dict, [string]$Entry) {
+    foamDictionary -entry $Entry -remove (Join-Path $Case $Dict) *> $null
+}
+
 function Add-AmgXLib([string]$Case) {
     Add-Content -LiteralPath (Join-Path $Case 'system/controlDict') 'libs ("libamgxSolvers.so");'
 }
@@ -188,8 +192,12 @@ function Invoke-Check {
 $nuCase = { param($case) Set-Scaled (Join-Path $case 'constant/physicalProperties') 'nu' 1.01 }
 
 # 1. gpuSimpleFoam, laminar: foamRun and gpuSimpleFoam, 100 SIMPLE iterations from rest. measured 1.5e-12 (control 9.7e-3)
+#    The fixture's COUPLED dictionary is removed for gpuSimpleFoam: from gpuSimpleFoam c3c64eb on, a
+#    COUPLED dictionary switches it to the coupled p-U mode, which check 10 covers.
 Invoke-Check -Name 'gpuSimpleFoam laminar vs foamRun' -Fixture 'cavity3d' -Fields 'p', 'U' -Tolerance 1e-9 -Gpu `
-    -RefKey 'cavity3d.foamRun100' -Ref { foamRun } -Test { gpuSimpleFoam } -Perturb $nuCase
+    -RefKey 'cavity3d.foamRun100' -Ref { foamRun } `
+    -Prepare { param($case) Remove-Entry $case 'system/fvSolution' 'COUPLED' } `
+    -Test { gpuSimpleFoam } -Perturb $nuCase
 
 # 2. gpuSimpleFoam, kEpsilon with wall functions: 30 SIMPLE iterations from the initial field. measured 2.6e-10 in nut (control 4.0e-3)
 Invoke-Check -Name 'gpuSimpleFoam kEpsilon vs foamRun' -Fixture 'ductKE' -Fields 'p', 'U', 'k', 'epsilon', 'nut' -Tolerance 1e-8 -Gpu `
@@ -221,13 +229,24 @@ Invoke-Check -Name 'coupledSimpleFoamAmgX vs coupledSimpleFoam (CPU)' -Fixture '
     -Test { coupledSimpleFoamAmgX } -Perturb $nuCase
 
 # 5. Conjugate heat transfer, cyclic: the AmgX build (coupled and conjugate systems on the GPU)
-#    against the CPU build (SparseLU, Eigen). The control raises the solid's conductivity. measured 2.1e-9
-#    in fluid/T (control 6.9e-5): AmgX stops at its tolerance, the direct solve does not.
+#    against the CPU build (SparseLU, Eigen). The control raises the solid's conductivity. measured 1.2e-8
+#    in fluid/T on win.18 (control 6.9e-5): AmgX stops at its tolerance, the direct solve does not.
+#    Both runs take a fixed 40 outer iterations (unreachable residualControl): stopping on residuals let the
+#    two builds stop one iteration apart (11 and 12 on win.18), a 3.4e-6 difference that is the
+#    stopping criterion, not the solve.
+$fixedOuter = {
+    param($case)
+    Set-Entry $case 'system/fluid/fvSolution' 'COUPLED/residualControl' '{ U 1e-30; p 1e-30; T 1e-30; }'
+    Set-Entry $case 'system/fluid/fvSolution' 'COUPLED/nOuterIterations' '40'
+    Set-Entry $case 'system/controlDict' 'endTime' '40'
+    Set-Entry $case 'system/controlDict' 'writeInterval' '40'
+}
 Invoke-Check -Name 'conjugate: AmgX vs CPU (cyclicConjugate)' -Fixture 'cyclicConjugate' `
     -Fields 'fluid/T', 'solid/T', 'fluid/U', 'fluid/p' -Tolerance 1e-7 -Gpu `
-    -Ref { coupledSimpleFoam -region fluid } `
+    -Ref { & $fixedOuter (Get-Location).Path; coupledSimpleFoam -region fluid } `
     -Prepare {
         param($case)
+        & $fixedOuter $case
         Set-Entry $case 'system/fluid/fvSolution' 'COUPLED/linearSolver' 'AmgX'
         Set-Entry $case 'system/fluid/fvSolution' 'COUPLED/conjugateSolver' 'AmgX'
     } `
@@ -267,6 +286,17 @@ else {
     foreach ($n in 'solver gpuAMG vs GAMG, serial', 'solver gpuAMG vs GAMG, 2 ranks') {
         $results.Add([pscustomobject]@{ Check = $n; Result = 'SKIP'; Detail = 'no bin/amgx/libgpuAMGSolvers.dll' })
     }
+}
+
+# 10. gpuSimpleFoam's coupled p-U mode (a COUPLED dictionary; block gpuAMG on the GPU, from
+#     gpuSimpleFoam c3c64eb) against coupledSimpleFoam's CPU build, both converged to the fixture's
+#     residualControl. measured 1.0e-13 in p on win.18 (control 9.5e-3)
+if ($haveGpu) {
+    Invoke-Check -Name 'gpuSimpleFoam coupled mode vs coupledSimpleFoam' -Fixture 'cavity3d@12' -Fields 'p', 'U' -Tolerance 1e-9 -Gpu `
+        -RefKey 'cavity3d12.coupledCpu' -Ref { coupledSimpleFoam } -Test { gpuSimpleFoam } -Perturb $nuCase
+}
+else {
+    $results.Add([pscustomobject]@{ Check = 'gpuSimpleFoam coupled mode vs coupledSimpleFoam'; Result = 'SKIP'; Detail = 'no CUDA runtime or no bin/amgx' })
 }
 
 # ------------------------------------------------------------------------------------- report

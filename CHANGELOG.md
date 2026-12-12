@@ -1,3 +1,24 @@
+# v14.0.0-win.18 — coupledSimpleFoam for clusters, multi-region CHT and transients; gpuSimpleFoam's coupled mode on the GPU
+
+coupledSimpleFoam [`a598abc`](https://github.com/dhanninacs/coupledSimpleFoam/commit/a598abc) (was `5a47b49`; roadmap Phases 4 and 5):
+
+- **`foamMultiRun` cases run unchanged**, with any number of fluid and solid regions: properties, `coupledTemperature` interfaces and solid `heatSource` terms are read from the case. On OpenFOAM's 3-region `heatedDuct` it converges in 15 outer iterations, 15× faster than steady `foamMultiRun` serially and 10× on 8 ranks, balancing the heater's 525 W. Each fluid writes `phi` as a mass flux and a turbulent one writes `alphat`, so `wallHeatFlux` and a `foamMultiRun` restart read the results.
+- **Conjugate heat transfer under `-parallel`**, each region decomposed on its own, and the temperature system through PETSc with hypre BoomerAMG instead of Eigen's ILUT (12× faster on one core).
+- **blockAMG**, a CPU block aggregation AMG for the coupled p-U system (`preconditioner blockAMG;`), and **settings chosen from the case** when `COUPLED` leaves them out: a 512k-cell cavity on 8 ranks took 62 s, 3.5× faster than `foamRun`. Pseudo-time damping no longer changes the converged answer.
+- **Transient mode** (`transient yes;`): Euler or `backward`, `nOuterCorrectors`, RAS turbulence, energy, OpenFOAM's `ddtCorr`, and transient conjugate heat transfer (within 0.017 K of `foamMultiRun` on `heatedDuct`). New tutorial `cylinderTurek` (Schäfer–Turek 2D-2: St 0.2977, Cd max 3.211). Several fluid regions are steady-only for now.
+- Each MPI rank starts its share of the processors as OpenMP threads when `OMP_NUM_THREADS` is unset, instead of one per hardware thread of the machine; a serial run picks the direct solver only for tiny meshes.
+
+gpuSimpleFoam [`c3c64eb`](https://github.com/dhanninacs/gpuSimpleFoam/commit/c3c64eb) (was `371bde6`; roadmap Phase 3):
+
+- **coupledSimpleFoam cases on the GPU**: a `COUPLED` dictionary in `fvSolution` switches gpuSimpleFoam to the coupled p-U method with the whole outer iteration on the GPU, solved by a GPU block AMG (gpuAMG) instead of AmgX. Linear solves are 5–10× faster than AmgX and whole runs 2–4×; the hierarchy is reused for 30 solves.
+- Porosity, `limitMag`, translational cyclic patches, kOmegaSST, pseudo-time damping, energy and **conjugate heat transfer on the GPU**, including `foamMultiRun` cases with several fluid regions: OpenFOAM's `shellAndTubeHeatExchanger` (1.13M cells) gives the same 10,626 W as coupledSimpleFoam on 8 cores, in 713 s against 1110 s.
+- Every coupledSimpleFoam tutorial passes its own checks on the GPU.
+
+FoamWin:
+
+- `scripts/check-gpu.ps1` gains check 10, gpuSimpleFoam's coupled mode against coupledSimpleFoam's CPU build (1.0e-13). Check 1 removes the fixture's `COUPLED` dictionary, which now switches gpuSimpleFoam to the coupled mode, and check 5 runs a fixed 40 outer iterations: stopping on residuals let the two builds stop one iteration apart. All ten checks pass natively on this release (RTX 4000 Ada), every control failing as it must.
+- Natively from the ZIP: coupledSimpleFoam's PETSc build reproduces the `heatedDuct` reference (16 iterations, wall heat flux 1.79445532631) and its Eigen build and gpuSimpleFoam's coupled mode agree with it to 2.6e-6; OpenFOAM's 3-region `heatedDuct` converges in 15 iterations serially, on 4 MS-MPI ranks and on the GPU, each balancing the heater's 525 W.
+
 # v14.0.0-win.17 — gpuAMG: FoamWin's own GPU pressure solver, in gpuSimpleFoam and as `solver gpuAMG;` for any solver
 
 gpuSimpleFoam [`371bde6`](https://github.com/dhanninacs/gpuSimpleFoam/commit/371bde6) (was `d88c7ae`; gpuSimpleFoam#7, #8, #9):

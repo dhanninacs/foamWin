@@ -24,7 +24,16 @@ cross toolchain. Running the result does not require Linux, MSYS2, WSL or Bash.
 
 ## Current release
 
-v14.0.0-win.17 — 11 December 2026. gpuAMG, FoamWin's own GPU pressure solver (aggregation AMG
+v14.0.0-win.18 — 13 December 2026. coupledSimpleFoam a598abc: runs foamMultiRun cases unchanged
+(any number of fluid and solid regions, coupledTemperature interfaces, serial or -parallel), the
+conjugate temperature through PETSc and hypre BoomerAMG, blockAMG (a CPU block AMG for the p-U
+system), settings chosen from the case when COUPLED leaves them out, and a transient mode
+(transient yes; Euler or backward, nOuterCorrectors, turbulence, energy, transient CHT).
+gpuSimpleFoam c3c64eb: a COUPLED dictionary in fvSolution runs coupledSimpleFoam's method with the
+whole outer iteration on the GPU (block gpuAMG, 2-4x faster runs than AmgX), with energy, conjugate
+heat transfer and several fluid regions.
+
+Previous: v14.0.0-win.17 — 11 December 2026. gpuAMG, FoamWin's own GPU pressure solver (aggregation AMG
 in single precision inside a double-precision CG, the CG loop on the GPU as a CUDA graph). In
 gpuSimpleFoam it is opt-in with gpuAMG yes; in the p dictionary, 1.5-4x faster than AmgX on an RTX
 4000 Ada. bin/amgx/libgpuAMGSolvers.dll makes it an OpenFOAM linear solver for any solver:
