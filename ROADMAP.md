@@ -145,8 +145,13 @@ Assembly is only 5-8% of an iteration, so 4.2 moved down; the linear solves are 
   regions (solid-solid included), and `heatSource` fvModels in solids. On OpenFOAM's 3-region
   `multiRegion/CHT/heatedDuct` it takes 6.4 s on 1 rank and 2.6 s on 8, against steady
   `foamMultiRun`'s 100.1 s and 25.9 s. Temperatures agree to 0.05 K in the solids and 0.3 K in the fluid.
-- Next: the rest of 4.6, several fluid regions (OpenFOAM's `shellAndTubeHeatExchanger`: two fluids,
-  one solid), then 4.2.
+- **4.6 done:** several fluid regions. Each fluid's flow is solved in turn, then the temperature of
+  every region as one system. On OpenFOAM's `shellAndTubeHeatExchanger` (two fluids, one solid,
+  1.13M cells) coupledSimpleFoam converges in 1110 s on 8 ranks; `foamMultiRun` had not settled
+  after 2464 s. The heat exchanged agrees with `foamMultiRun` to 0.12%. gpuSimpleFoam runs the
+  same `foamMultiRun` cases unchanged on the GPU (713 s on one GPU, temperatures within 0.17 K),
+  with coupledSimpleFoam's pseudo-time damping now in its coupled mode, on by default.
+- Next: 4.2, then 4.7 and 4.8.
 
 ## Phase 5: transient
 
