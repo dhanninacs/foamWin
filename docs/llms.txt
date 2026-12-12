@@ -24,6 +24,10 @@ cross toolchain. Running the result does not require Linux, MSYS2, WSL or Bash.
 
 ## Current release
 
+v14.0.0-win.19 — 13 December 2026. coupledSimpleFoam aa7aa44: a foamMultiRun case with several fluid
+regions runs on one rank with the PETSc build (win.18 stopped in the second fluid's solve with "Attempting to use an MPI
+routine after finalizing MPI"); gpuSimpleFoam unchanged (c3c64eb).
+
 v14.0.0-win.18 — 13 December 2026. coupledSimpleFoam a598abc: runs foamMultiRun cases unchanged
 (any number of fluid and solid regions, coupledTemperature interfaces, serial or -parallel), the
 conjugate temperature through PETSc and hypre BoomerAMG, blockAMG (a CPU block AMG for the p-U

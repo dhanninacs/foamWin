@@ -1,3 +1,11 @@
+# v14.0.0-win.19 — coupledSimpleFoam: several fluid regions on one rank
+
+coupledSimpleFoam [`aa7aa44`](https://github.com/dhanninacs/coupledSimpleFoam/commit/aa7aa44) (was `a598abc`; coupledSimpleFoam#27):
+
+- **Fixed:** a `foamMultiRun` case with several fluid regions, run on one rank with the PETSc build (`bin/msmpi`, which FoamWin uses whenever MS-MPI is installed), stopped in the second fluid's solve at "Attempting to use an MPI routine after finalizing MPI": the first fluid's solver finalised PETSc, and with it the MPI that PETSc had started. PETSc is now held for the whole multi-fluid solve, and the log says so ("PETSc (when built in) held for every fluid region"). Runs under `-parallel` were not affected. Found running OpenFOAM's shell-and-tube heat exchanger through Stokes.
+
+gpuSimpleFoam is unchanged (`c3c64eb`).
+
 # v14.0.0-win.18 — coupledSimpleFoam for clusters, multi-region CHT and transients; gpuSimpleFoam's coupled mode on the GPU
 
 coupledSimpleFoam [`a598abc`](https://github.com/dhanninacs/coupledSimpleFoam/commit/a598abc) (was `5a47b49`; roadmap Phases 4 and 5):
