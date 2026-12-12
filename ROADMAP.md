@@ -79,7 +79,10 @@ coupledSimpleFoam's pressure block.
 - The temperature solve now keeps its AmgX solver, and `conjugateRelTol` (as in coupledSimpleFoam)
   halved a 553k-cell conjugate run (64 s to 33 s, the same answer to 5e-10). The coupled mode runs
   seven of coupledSimpleFoam's nine tutorials, 2-D ones included, and matches them.
-- Next: cyclic patches and kOmegaSST in the GPU coupled mode.
+- Cyclic patches ([#17](https://github.com/dhanninacs/gpuSimpleFoam/pull/17)) and kOmegaSST
+  ([#18](https://github.com/dhanninacs/gpuSimpleFoam/pull/18)), in both modes. stripChannelRAS
+  matches `foamRun` to 5e-12 when both are converged, and all nine coupledSimpleFoam tutorials
+  pass their own checks on the GPU.
 
 ## Phase 4: the coupled solver on CPU clusters
 
@@ -163,7 +166,13 @@ Assembly is only 5-8% of an iteration, so 4.2 moved down; the linear solves are 
   It now stops at 1,000 cells in 2-D and 500 in 3-D; the tutorials run 3-100x faster, and on one
   core coupledSimpleFoam beats `foamRun` from about 14k cells (5.7x on a 262k-cell cavity),
   against the 100k target. gpuSimpleFoam's coupled mode is faster than its SIMPLE from 32k cells.
-- Next: 4.8.
+- **4.8 done, except the multi-node run:** coupledSimpleFoam's `doc/CLUSTER.md` has the PETSc and
+  hypre builds (Ubuntu, Spack), MPI matching, a SLURM job script, rank and thread placement and
+  FoamWin's MS-MPI build, and a CI workflow runs a 4-rank `-parallel` tutorial on every pull
+  request. An unset `OMP_NUM_THREADS` no longer starts a thread per hardware thread in every
+  rank: 4 ranks of stripChannel took 414 s instead of 3 s with another job on the machine, and
+  now take 2.7 s. The 4-node run of the 2.15M-cell duct needs a cluster and is not done; the
+  commands are in CLUSTER.md.
 
 ## Phase 5: transient
 
