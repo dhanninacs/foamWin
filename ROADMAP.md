@@ -188,7 +188,9 @@ Status:
   the energy equation and OpenFOAM's `ddtCorr`. The new `cylinderTurek` tutorial (Schäfer–Turek 2D-2,
   Re 100) gives St 0.2977 and Cd max 3.211 at Δt 0.005 s, against the benchmark's 0.295–0.305 and
   3.22–3.24.
-- **Next:** transient conjugate and multi-fluid runs, then the GPU-resident PIMPLE in gpuSimpleFoam.
+- **Transient conjugate heat transfer done** ([coupledSimpleFoam#26](https://github.com/dhanninacs/coupledSimpleFoam/pull/26)):
+  on OpenFOAM's 3-region CHT heatedDuct the temperatures agree with `foamMultiRun` to 0.017 K at Δt 0.05 s.
+- **Next:** transient runs with several fluid regions, then the GPU-resident PIMPLE in gpuSimpleFoam.
 
 ## FoamWin itself
 
