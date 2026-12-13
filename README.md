@@ -388,6 +388,36 @@ To build it, run `scripts\build-gpusimple.ps1` on Windows for `gpuSimple.dll`
 with `GPUSIMPLE_SOURCE`, `GPUSIMPLE_BUILD_ROOT` and `GPUSIMPLE_WINDOWS_BUILD`, after
 `build-coupled.sh`'s AmgX build.
 
+### Deferring diagnostics in steady GPU runs
+
+The steady [gpuSimpleFoam loop](https://github.com/dhanninacs/gpuSimpleFoam/blob/c3c64eb/src/gpuSimpleFoam/gpuSimpleFoam.C#L2941-L2949)
+copies fields back to the host each iteration when function objects are present.
+Increasing a monitor's write interval alone can still incur this transfer.
+
+If the only function object computes the maximum speed and you only need the
+final value, run these commands from the case directory in the FoamWin shell:
+
+```powershell
+gpuSimpleFoam -noFunctionObjects
+foamPostProcess -latestTime -fields '(U p)'
+```
+
+This skips **all** function objects during the solve. Keep them enabled if
+they affect the solution, control stopping, or record a time history you need.
+Postprocessing can only recover diagnostics from saved fields.
+
+To measure the overhead on your machine, run the following from the repository
+root with an installed runtime and a new output directory:
+
+```powershell
+.\scripts\bench-gpu-monitor.ps1 -RuntimeRoot C:\foamWin -OutputDirectory C:\runs\monitor-test -Size 80 -Steps 100
+```
+
+The script runs the same gpuAMG cavity with and without a per-step maximum-speed
+monitor. It checks the sample counts and compares the final maximum speeds.
+Wall time includes solver startup. Loop time comes from the solver log.
+Both exclude meshing and the separate postprocessing command.
+
 ## Agent skills
 
 [`skills/`](skills/) holds Agent Skills (`SKILL.md`) that teach an AI coding agent such as
