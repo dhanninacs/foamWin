@@ -15,6 +15,7 @@ $output = (New-Item -ItemType Directory -Path $OutputDirectory).FullName
 $ErrorActionPreference = 'Stop'
 
 foreach ($mode in 'monitored', 'solverOnly') {
+    $ErrorActionPreference = 'Stop'
     $case = Join-Path $output $mode
     Copy-Item -Recurse -LiteralPath $fixture -Destination $case
     Push-Location $case
@@ -47,6 +48,9 @@ functions
     }
 }
 "@
+        # Windows PowerShell 5.1 turns redirected stderr into a terminating error under 'Stop',
+        # which would cut the log short. The exit codes are checked instead.
+        $ErrorActionPreference = 'Continue'
         blockMesh *> log.blockMesh
         if ($LASTEXITCODE) { throw "Check $case/log.blockMesh" }
         $options = @()
