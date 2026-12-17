@@ -24,6 +24,11 @@ cross toolchain. Running the result does not require Linux, MSYS2, WSL or Bash.
 
 ## Current release
 
+v14.0.0-win.20 — 18 December 2026. coupledSimpleFoam 44604f1: transient runs with several fluid regions
+(serial or -parallel, tutorial transientTwoFluids), and conjugate runs with an uncorrected or orthogonal solid
+Laplacian no longer abort. gpuSimpleFoam 9bb4bc2: fields are copied back from the GPU only when a function object
+reads them, a coupled-mode run stops when stopAtFile asks, and solver gpuAMG; assembles on the GPU under -parallel.
+
 v14.0.0-win.19 — 13 December 2026. coupledSimpleFoam aa7aa44: a foamMultiRun case with several fluid
 regions runs on one rank with the PETSc build (win.18 stopped in the second fluid's solve with "Attempting to use an MPI
 routine after finalizing MPI"); gpuSimpleFoam unchanged (c3c64eb).
