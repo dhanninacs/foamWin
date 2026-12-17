@@ -1,3 +1,21 @@
+# v14.0.0-win.20 — transient runs with several fluid regions; cheaper monitors and faster parallel gpuAMG on the GPU
+
+coupledSimpleFoam [`44604f1`](https://github.com/dhanninacs/coupledSimpleFoam/commit/44604f1) (was `aa7aa44`; coupledSimpleFoam#28, #29):
+
+- **Transient runs with several fluid regions**: each time step solves the flow of every fluid, then the temperature of all regions as one system, serial or `-parallel`. New tutorial `transientTwoFluids`, a small counter-flow exchanger: every region's mean temperature is within 0.02 K of `foamMultiRun` at a ten times smaller step. On a 124k-cell shell-and-tube case it was slower than `foamMultiRun`. Each time step is solved with the case's ordinary settings; `Final` entries are not read.
+- **Fixed:** a conjugate run whose solid uses an `uncorrected` or `orthogonal` Laplacian aborted in the temperature solve.
+
+gpuSimpleFoam [`9bb4bc2`](https://github.com/dhanninacs/gpuSimpleFoam/commit/9bb4bc2) (was `c3c64eb`; gpuSimpleFoam#19, #20):
+
+- **Function objects cost less.** Fields are copied back from the GPU only on iterations where a function object reads them, instead of every iteration. On the 185k-cell wind case (RTX 4000 Ada, Linux) an iteration with `residuals` and `stopAtFile` went from 18.9 to 15.4 ms, the time without any, and with two monitors every 50 iterations from 20.7 to 17.2 ms. Monitors that run every iteration cost what they did.
+- **Fixed:** a run in the coupled mode ignored `stopAtFile` and the like and went on to `nOuterIterations`. It now stops on the iteration asked for and writes it.
+- **`solver gpuAMG;` under `-parallel`** assembles the matrix on the GPU, as it does in serial. At 1M cells a pressure solve took 39 ms instead of 52 on 4 ranks (Linux); a whole `foamRun` step, mostly CPU work, gains about 3%.
+
+FoamWin:
+
+- All ten checks of `scripts/check-gpu.ps1` pass natively on this build (RTX 4000 Ada), every control failing as it must.
+- Natively from the ZIP, and failing in win.19: `transientTwoFluids` on 1 and 3 MS-MPI ranks, `cyclicConjugate` with an uncorrected solid Laplacian (CPU and AmgX builds), and `stopAtFile` in gpuSimpleFoam's coupled mode.
+
 # v14.0.0-win.19 — coupledSimpleFoam: several fluid regions on one rank
 
 coupledSimpleFoam [`aa7aa44`](https://github.com/dhanninacs/coupledSimpleFoam/commit/aa7aa44) (was `a598abc`; coupledSimpleFoam#27):

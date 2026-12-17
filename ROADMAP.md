@@ -45,8 +45,9 @@ Status: started. gpuSimpleFoam has it as an opt-in, `gpuAMG yes;` in the `p` dic
 are 1.5-4x faster than AmgX's from 185k to 4.1M cells. It is also an `lduMatrix` solver,
 `solver gpuAMG;`, for the symmetric equations of any OpenFOAM solver, serial or `-parallel`
 ([gpuSimpleFoam#9](https://github.com/dhanninacs/gpuSimpleFoam/pull/9)). In `foamRun` it is 10-25% faster per
-step than `solver AmgX;` at 1-1.7M cells. Next: GPU-side assembly in parallel runs, and gpuAMG for
-coupledSimpleFoam's pressure block.
+step than `solver AmgX;` at 1-1.7M cells. Parallel runs now assemble the matrix on the GPU too
+([gpuSimpleFoam#19](https://github.com/dhanninacs/gpuSimpleFoam/pull/19)): a 1M-cell pressure solve on 4 ranks
+went from 52 to 39 ms. Next: gpuAMG for coupledSimpleFoam's pressure block.
 
 - Aggregation AMG with the V-cycle in FP32, inside an FP64 conjugate-gradient solve.
 - The Krylov loop stays on the GPU (CUDA graphs), and the hierarchy is reused across iterations while the
@@ -190,7 +191,10 @@ Status:
   3.22–3.24.
 - **Transient conjugate heat transfer done** ([coupledSimpleFoam#26](https://github.com/dhanninacs/coupledSimpleFoam/pull/26)):
   on OpenFOAM's 3-region CHT heatedDuct the temperatures agree with `foamMultiRun` to 0.017 K at Δt 0.05 s.
-- **Next:** transient runs with several fluid regions, then the GPU-resident PIMPLE in gpuSimpleFoam.
+- **Transient runs with several fluid regions done** ([coupledSimpleFoam#29](https://github.com/dhanninacs/coupledSimpleFoam/pull/29)):
+  on the `transientTwoFluids` tutorial every region's mean temperature is within 0.02 K of `foamMultiRun`.
+  It is still slower than `foamMultiRun` on a 124k-cell shell-and-tube case.
+- **Next:** the GPU-resident PIMPLE in gpuSimpleFoam.
 
 ## FoamWin itself
 
