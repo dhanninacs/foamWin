@@ -194,7 +194,10 @@ Status:
 - **Transient runs with several fluid regions done** ([coupledSimpleFoam#29](https://github.com/dhanninacs/coupledSimpleFoam/pull/29)):
   on the `transientTwoFluids` tutorial every region's mean temperature is within 0.02 K of `foamMultiRun`.
   It is still slower than `foamMultiRun` on a 124k-cell shell-and-tube case.
-- **Next:** the GPU-resident PIMPLE in gpuSimpleFoam.
+- **GPU-resident PIMPLE done** ([gpuSimpleFoam#22](https://github.com/dhanninacs/gpuSimpleFoam/pull/22) to
+  [#25](https://github.com/dhanninacs/gpuSimpleFoam/pull/25)): gpuPimpleFoam runs `incompressibleFluid`'s transient
+  cases with one outer corrector on the GPU, within 1e-10 of `foamRun` on OpenFOAM's tutorials.
+- **Next:** buoyant flow with heat transfer (OpenFOAM's `fluid`) on the GPU.
 
 ## FoamWin itself
 

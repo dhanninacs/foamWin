@@ -144,6 +144,19 @@ function global:gpuSimpleFoam {
         & "$gpuBin/gpuSimpleFoam.exe" @args
     } finally { $env:PATH = $saved }
 }
+# gpuPimpleFoam (bin/amgx/gpuPimpleFoam.exe, the same gpuSimple.dll): transient incompressible PISO
+# (Euler or backward, laminar or RAS) with every time step on the GPU, in place of foamRun.
+function global:gpuPimpleFoam {
+    $gpuBin = "$env:FOAM_APPBIN/amgx"
+    if (-not (Test-Path -LiteralPath "$gpuBin/gpuPimpleFoam.exe")) { throw 'This FoamWin has no gpuPimpleFoam (bin/amgx).' }
+    $cudaBin = Get-FoamWinCudaBin
+    if (-not $cudaBin) { throw 'gpuPimpleFoam needs the CUDA 12 runtime (cuBLAS, cuSPARSE, cuSOLVER): install the NVIDIA CUDA Toolkit 12, or set FOAMWIN_CUDA_BIN to the folder(s) holding those DLLs, and reopen the shell.' }
+    $saved = $env:PATH
+    try {
+        $env:PATH = "$gpuBin;$cudaBin;$saved"
+        & "$gpuBin/gpuPimpleFoam.exe" @args
+    } finally { $env:PATH = $saved }
+}
 function global:Invoke-FoamWinParallel {
     param(
         [Parameter(Mandatory=$true)][ValidateRange(2,256)][int]$Processes,
