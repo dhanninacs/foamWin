@@ -1,6 +1,16 @@
-# Unreleased
+# v14.0.0-win.21 — gpuPimpleFoam: transient incompressible flow on the GPU
 
-- **gpuPimpleFoam**: transient incompressible flow with every time step on the GPU, built from gpuSimpleFoam's front end and `gpuSimple.dll` (`bin/amgx/gpuPimpleFoam.exe`, the shell function `gpuPimpleFoam`). OpenFOAM's `incompressibleFluid` with one outer corrector (PISO): `Euler` or `backward`, fixed or `maxCo`-controlled steps, laminar, `kEpsilon`, `realizableKE` or `kOmegaSST`, time-varying fixed values, and restarts. Checked natively against `foamRun` on the transient cavity: within 5.5e-12 (Euler) and 7.1e-12 (`backward`); `scripts/check-gpu.ps1` checks 11 and 12. Needs gpuSimpleFoam's `src/gpuPimpleFoam` (dhanninacs/gpuSimpleFoam#22 to #25); `GPUSIMPLE_COMMIT` moves to it once those are merged.
+gpuSimpleFoam [`a3d3906`](https://github.com/dhanninacs/gpuSimpleFoam/commit/a3d3906) (was `9bb4bc2`; gpuSimpleFoam#21 to #25):
+
+- **gpuPimpleFoam**: transient incompressible flow with every time step on the GPU (`bin/amgx/gpuPimpleFoam.exe`, the shell function `gpuPimpleFoam`). It is OpenFOAM's `incompressibleFluid` with one outer corrector (PISO): `Euler` or `backward`, fixed or `maxCo`-controlled steps, laminar, `kEpsilon`, `realizableKE` or `kOmegaSST`, fixed values that vary in time, and restarts from its own or `foamRun`'s fields. It shares gpuSimpleFoam's front end and `gpuSimple.dll`. On Linux it agrees with `foamRun` on OpenFOAM's cavity, pitzDaily and pitzDailyPulse within 1e-10 of each field's range, step for step; on a 2.1M-cell transient cavity a step took 0.26 s on an RTX 4000 Ada.
+- gpuSimpleFoam's steady results are unchanged: its kernels were split into headers (gpuSimpleFoam#21), and OpenFOAM's pitzDaily gives the same fields to the last digit.
+
+coupledSimpleFoam is unchanged (`44604f1`).
+
+FoamWin:
+
+- All twelve checks of `scripts/check-gpu.ps1` pass natively on this build (RTX 4000 Ada), every control failing as it must. Checks 11 and 12 are new: gpuPimpleFoam against `foamRun` on a transient cavity, within 5.5e-12 (`Euler`) and 7.1e-12 (`backward`).
+- The smoke and runtime tests pass from the ZIP.
 
 # v14.0.0-win.20 — transient runs with several fluid regions; cheaper monitors and faster parallel gpuAMG on the GPU
 
