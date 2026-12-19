@@ -5,6 +5,8 @@
 # https://github.com/dhanninacs/gpuSimpleFoam holding the commit below. It
 # installs
 #   FOAM_APPBIN/amgx/gpuSimpleFoam.exe   the OpenFOAM front end (MinGW)
+#   FOAM_APPBIN/amgx/gpuPimpleFoam.exe   the same front end for transient cases,
+#                                        when the commit has src/gpuPimpleFoam
 #   FOAM_APPBIN/amgx/gpuSimple.dll       its CUDA part (nvcc + MSVC, from
 #                                        scripts/build-gpusimple.ps1 at the same
 #                                        commit, GPUSIMPLE_WINDOWS_BUILD)
@@ -79,8 +81,17 @@ test -f "$FOAM_LIBBIN/libatmosphericModels.dll" \
         export AMGX_DIR="$FRONT_END_AMGX" AMGX_RPATH= EIGEN_INC="-I$EIGEN_INCLUDE"
     fi
     cd "$GPUSIMPLE_BUILD_ROOT/src/gpuSimpleFoam" && wmake -j"$JOBS"
+    # gpuPimpleFoam: transient (PISO) from the same front end and gpuSimple.dll
+    if [ -d "$GPUSIMPLE_BUILD_ROOT/src/gpuPimpleFoam" ]; then
+        cd "$GPUSIMPLE_BUILD_ROOT/src/gpuPimpleFoam" && wmake -j"$JOBS"
+    fi
 )
 test -f "$FOAM_APPBIN/amgx/gpuSimpleFoam.exe"
+if [ -d "$GPUSIMPLE_BUILD_ROOT/src/gpuPimpleFoam" ]; then
+    test -f "$FOAM_APPBIN/amgx/gpuPimpleFoam.exe"
+    x86_64-w64-mingw32-objdump -p "$FOAM_APPBIN/amgx/gpuPimpleFoam.exe" | grep 'DLL Name: gpuSimple.dll' > /dev/null
+    echo "Built $FOAM_APPBIN/amgx/gpuPimpleFoam.exe"
+fi
 cp "$GPUSIMPLE_WINDOWS_BUILD/gpuSimple.dll" "$FOAM_APPBIN/amgx/"
 # solver gpuAMG for any solver's symmetric equations (libs ("libgpuAMGSolvers.so");
 # p { solver gpuAMG; }), from gpuSimpleFoam commits that have it, installed

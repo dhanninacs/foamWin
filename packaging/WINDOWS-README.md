@@ -130,6 +130,14 @@ shell as `gpuSimpleFoam` in a `foamRun` case. It has the same GPU and CUDA 12
 requirements as the coupled GPU build, and it is built from the open-source gpuSimpleFoam
 repository (GPL-3.0).
 
+### gpuPimpleFoam
+
+`bin/amgx/gpuPimpleFoam.exe` is the same front end and `gpuSimple.dll` for transient cases:
+OpenFOAM's `incompressibleFluid` with one outer corrector (PISO), `Euler` or `backward`, a fixed
+or `maxCo`-controlled time step, laminar or the RAS models gpuSimpleFoam has, boundary values
+that change with time, and restarts. Run it from the shell as `gpuPimpleFoam` in a `foamRun`
+case; it stops and names anything else it does not support.
+
 ## Agent skills
 
 The source repository's `skills` folder has Agent Skills for AI coding agents: running

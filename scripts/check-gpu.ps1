@@ -299,6 +299,23 @@ else {
     $results.Add([pscustomobject]@{ Check = 'gpuSimpleFoam coupled mode vs coupledSimpleFoam'; Result = 'SKIP'; Detail = 'no CUDA runtime or no bin/amgx' })
 }
 
+# 11-12. gpuPimpleFoam (transient PISO on the GPU, from the first FoamWin build that ships it) against
+#        foamRun on the transient cavity, Euler and backward. measured natively (RTX 4000 Ada) 5.5e-12
+#        and 7.1e-12 (controls 9.7e-3)
+$havePimple = $haveGpu -and (Test-Path -LiteralPath "$env:FOAM_APPBIN/amgx/gpuPimpleFoam.exe")
+$backwardP = { param($case) Set-Entry $case 'system/fvSchemes' 'ddtSchemes/default' 'backward' }
+if ($havePimple) {
+    Invoke-Check -Name 'gpuPimpleFoam vs foamRun, Euler' -Fixture 'cavityTransient' -Fields 'p', 'U' -Tolerance 1e-9 -Gpu `
+        -Ref { foamRun } -Test { gpuPimpleFoam } -Perturb $nuCase
+    Invoke-Check -Name 'gpuPimpleFoam vs foamRun, backward' -Fixture 'cavityTransient' -Fields 'p', 'U' -Tolerance 1e-9 -Gpu `
+        -Ref { & $backwardP (Get-Location).Path; foamRun } -Prepare $backwardP -Test { gpuPimpleFoam } -Perturb $nuCase
+}
+else {
+    foreach ($n in 'gpuPimpleFoam vs foamRun, Euler', 'gpuPimpleFoam vs foamRun, backward') {
+        $results.Add([pscustomobject]@{ Check = $n; Result = 'SKIP'; Detail = 'no bin/amgx/gpuPimpleFoam.exe' })
+    }
+}
+
 # ------------------------------------------------------------------------------------- report
 
 ''

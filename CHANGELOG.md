@@ -1,3 +1,7 @@
+# Unreleased
+
+- **gpuPimpleFoam**: transient incompressible flow with every time step on the GPU, built from gpuSimpleFoam's front end and `gpuSimple.dll` (`bin/amgx/gpuPimpleFoam.exe`, the shell function `gpuPimpleFoam`). OpenFOAM's `incompressibleFluid` with one outer corrector (PISO): `Euler` or `backward`, fixed or `maxCo`-controlled steps, laminar, `kEpsilon`, `realizableKE` or `kOmegaSST`, time-varying fixed values, and restarts. Checked natively against `foamRun` on the transient cavity: within 5.5e-12 (Euler) and 7.1e-12 (`backward`); `scripts/check-gpu.ps1` checks 11 and 12. Needs gpuSimpleFoam's `src/gpuPimpleFoam` (dhanninacs/gpuSimpleFoam#22 to #25); `GPUSIMPLE_COMMIT` moves to it once those are merged.
+
 # v14.0.0-win.20 — transient runs with several fluid regions; cheaper monitors and faster parallel gpuAMG on the GPU
 
 coupledSimpleFoam [`44604f1`](https://github.com/dhanninacs/coupledSimpleFoam/commit/44604f1) (was `aa7aa44`; coupledSimpleFoam#28, #29):
