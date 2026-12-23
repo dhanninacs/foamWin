@@ -26,6 +26,11 @@ cross toolchain. Running the result does not require Linux, MSYS2, WSL or Bash.
 
 ## Current release
 
+v14.0.0-win.22 — 23 December 2026. gpuSimpleFoam e50451f: totalPressure on p and OpenFOAM's own
+pressureInletOutletVelocity in gpuSimpleFoam and gpuPimpleFoam; gpuAMG is their default pressure solver (gpuAMG no;
+keeps AmgX) and takes over where AmgX fails; SIMPLEC; about 5% faster than win.21 on the 185k-cell
+windAroundBuildings. coupledSimpleFoam unchanged (44604f1).
+
 v14.0.0-win.21 — 19 December 2026. gpuSimpleFoam a3d3906: gpuPimpleFoam (bin/amgx/gpuPimpleFoam.exe), transient
 incompressibleFluid with one outer corrector (PISO) on the GPU: Euler or backward, fixed or maxCo steps, laminar,
 kEpsilon, realizableKE or kOmegaSST, time-varying fixed values, restarts. coupledSimpleFoam unchanged (44604f1).

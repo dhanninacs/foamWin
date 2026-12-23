@@ -128,7 +128,8 @@ incompressibleFluid`: laminar or `kEpsilon` with wall functions, `porosityForce`
 `inletOutlet`, `symmetry`) with the whole outer iteration on the GPU. Run it from the
 shell as `gpuSimpleFoam` in a `foamRun` case. It has the same GPU and CUDA 12
 requirements as the coupled GPU build, and it is built from the open-source gpuSimpleFoam
-repository (GPL-3.0).
+repository (GPL-3.0). It solves the pressure with its own multigrid solver, gpuAMG;
+`gpuAMG no;` in the `p` solver dictionary selects AmgX.
 
 ### gpuPimpleFoam
 
