@@ -4,7 +4,9 @@
 > PowerShell launcher, guided installer, optional Microsoft MPI, cfMesh and four
 > graph partitioners. No MSYS2, no WSL, no Bash at runtime.
 
-- Site: https://dhanninacs.github.io/foamWin/
+- Main page, downloads and timings: https://stokescfd.com/foamwin/
+- Project site: https://dhanninacs.github.io/foamWin/
+- Manual: https://github.com/dhanninacs/foamWin/blob/main/docs/MANUAL.md
 - Source: https://github.com/dhanninacs/foamWin
 - Releases: https://github.com/dhanninacs/foamWin/releases
 - Changelog: https://github.com/dhanninacs/foamWin/blob/main/CHANGELOG.md
@@ -162,7 +164,7 @@ exercised. These are smoke and execution tests, not physical benchmarks.
 ## Related
 
 - Stokes — a desktop CFD workbench for OpenFOAM 14 that drives this engine:
-  https://dhanninacs.github.io/stokes-cfd/
+  https://stokescfd.com/
 - Stokes source: https://github.com/dhanninacs/stokes-cfd
 
 ## Licence
