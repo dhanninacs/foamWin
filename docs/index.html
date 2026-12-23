@@ -221,6 +221,15 @@ footer{padding:56px 0 40px;font-size:15px}
 .rv.in{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}.cur{animation:none}}
 a:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+/* Buy me a coffee: yellow in both themes */
+.coffee{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 14px 0 10px;border-radius:19px;background:#ffdd33;color:#14130f;font-weight:600;text-decoration:none;white-space:nowrap}
+.coffee:hover{background:#ffcb05;color:#14130f}
+.coffee svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.cup{background:#fff3b8;color:#14130f;padding:30px 0}
+.cup .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 40px}
+.cup p{margin:0;max-width:44em}
+@media (max-width:1000px){.bar .coffee span{display:none}.bar .coffee{padding:0 9px}}
+@media (max-width:520px){.bar .wrap{gap:12px}.bar .nav{display:none}.bar .coffee{margin-left:auto}}
 </style>
 </head>
 <body>
@@ -231,9 +240,10 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-off
     <a class="brand" href="./" translate="no"><i><svg viewBox="0 0 24 24"><path d="M3 16c3-9 6-9 9-4s6 5 9-4" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg></i>FoamWin</a>
     <nav class="nav" aria-label="Site">
       <a href="#port">Port</a><a href="#workflow">Workflow</a><a href="#solvers">Solvers</a><a href="#benchmarks">Benchmarks</a><a href="#ships">Downloads</a>
-      <a href="https://dhanninacs.github.io/stokes-cfd/">Stokes ↗</a>
+      <a href="https://stokescfd.com/">Stokes ↗</a>
       <a class="keep" href="https://github.com/dhanninacs/foamWin">GitHub ↗</a>
     </nav>
+    <a class="coffee" href="https://buymeacoffee.com/csdhan" data-track="out_coffee_nav" aria-label="Buy me a coffee"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 10.5h1.5a2.5 2.5 0 0 1 0 5H16M8.5 3.5v2.5M12.5 3.5v2.5"/></svg><span>Buy me a coffee</span></a>
     <button class="tbtn" id="theme" type="button" aria-label="Toggle colour theme" title="Toggle theme">◐</button>
     <a class="btn sm" href="https://github.com/dhanninacs/foamWin/releases/latest">Download</a>
   </div>
@@ -243,7 +253,7 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-off
 <section class="hero">
   <div class="wrap">
     <div>
-      <p class="tag"><b>v14.0.0-win.17</b> · community port of Foundation OpenFOAM 14</p>
+      <p class="tag"><b>v14.0.0-win.21</b> · community port of Foundation OpenFOAM 14</p>
       <h1>OpenFOAM, <u>native</u> on Windows.</h1>
       <p class="lede">Real <code>.exe</code> and <code>.dll</code> files, a PowerShell launcher and an installer. No MSYS2, no WSL, no Linux at runtime. Now with a coupled solver that runs on an NVIDIA GPU — <a class="lnk" href="#benchmarks">15–25× faster</a> than OpenFOAM's own solvers on the cases measured.</p>
       <div class="cta">
@@ -489,9 +499,16 @@ coupledSimpleFoamAmgX -region fluid</pre>
       <h2>FoamWin is the engine. Stokes is the workbench.</h2>
       <p>Import a STEP file, pick faces for boundaries, mesh, run and read the results in one window — on Windows and Linux. FoamWin supplies the native OpenFOAM 14 runtime underneath.</p>
     </div>
-    <a class="big" href="https://dhanninacs.github.io/stokes-cfd/">Visit Stokes ↗</a>
+    <a class="big" href="https://stokescfd.com/">Visit Stokes ↗</a>
   </div>
 </section>
+
+<aside class="cup" aria-label="Support this work">
+  <div class="wrap">
+    <p><b>FoamWin is built by one person.</b> If it saves you time, buy me a coffee.</p>
+    <a class="coffee" href="https://buymeacoffee.com/csdhan" data-track="out_coffee_band"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 10.5h1.5a2.5 2.5 0 0 1 0 5H16M8.5 3.5v2.5M12.5 3.5v2.5"/></svg><span>Buy me a coffee</span></a>
+  </div>
+</aside>
 </main>
 
 <footer>
@@ -504,19 +521,23 @@ coupledSimpleFoamAmgX -region fluid</pre>
         <li><a href="https://github.com/dhanninacs/foamWin/blob/main/CHANGELOG.md">Changelog</a></li>
         <li><a href="https://github.com/dhanninacs/foamWin/blob/main/PORTING-NOTES.md">Porting notes</a></li></ul></div>
       <div><h4>Docs</h4><ul>
+        <li><a href="https://github.com/dhanninacs/foamWin/blob/main/docs/MANUAL.md">Manual</a></li>
         <li><a href="https://github.com/dhanninacs/foamWin/blob/main/packaging/WINDOWS-README.md">Windows usage</a></li>
         <li><a href="https://github.com/dhanninacs/foamWin/blob/main/docs/NATIVE-ENGINE.md">Attach an app</a></li>
         <li><a href="https://github.com/dhanninacs/foamWin/blob/main/packaging/README.md">Packaging</a></li>
         <li><a href="https://github.com/dhanninacs/foamWin/blob/main/REPOSITORY.md">Repository notes</a></li></ul></div>
       <div><h4>Related</h4><ul>
-        <li><a href="https://dhanninacs.github.io/stokes-cfd/">Stokes GUI</a></li>
+        <li><a href="https://stokescfd.com/">Stokes GUI</a></li>
         <li><a href="https://github.com/dhanninacs/stokes-cfd">Stokes source</a></li>
+        <li><a href="https://stokescfd.com/foamwin/">FoamWin on stokescfd.com</a></li>
+        <li><a href="https://stokescfd.com/blog/">Case runs</a></li>
         <li><a href="https://www.openfoam.org/">openfoam.org</a></li>
         <li><a href="llms.txt">llms.txt</a></li></ul></div>
     </div>
     <div class="legal">
       <p>FoamWin is an independent community port and is not an official OpenFOAM distribution. OPENFOAM® is a registered trade mark of OpenCFD Limited, producer and distributor of the OpenFOAM software via www.openfoam.com. FoamWin is not approved or endorsed by OpenCFD Limited or the OpenFOAM Foundation.</p>
       <p>GPLv3, with upstream OpenFOAM Foundation and blueCFD/blueCAPE attribution retained. Third-party runtime DLLs keep their own licences.</p>
+      <p>Visits are counted with <a href="https://www.goatcounter.com/">GoatCounter</a>, which sets no cookies and stores no personal data.</p>
     </div>
   </div>
 </footer>
@@ -581,5 +602,16 @@ coupledSimpleFoamAmgX -region fluid</pre>
   })();
 })();
 </script>
+<!-- Visits: the same GoatCounter as stokescfd.com. The host goes in front of the path, so the two sites
+     stay apart in one list. No cookies, no personal data. -->
+<script>
+window.goatcounter={path:function(p){return location.host+p}};
+document.addEventListener("click",function(e){
+  var el=e.target.closest&&e.target.closest("[data-track],a[href*='/releases']");
+  if(!el||!window.goatcounter.count)return;
+  window.goatcounter.count({path:"foamwin_site_"+(el.getAttribute("data-track")||"out_releases"),title:"FoamWin site: "+el.textContent.trim().slice(0,80),event:true});
+});
+</script>
+<script data-goatcounter="https://dhanninacs.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>
