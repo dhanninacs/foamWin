@@ -1,3 +1,23 @@
+# v14.0.0-win.22 — totalPressure on the GPU, gpuAMG by default, faster steady runs
+
+gpuSimpleFoam [`e50451f`](https://github.com/dhanninacs/gpuSimpleFoam/commit/e50451f) (was `a3d3906`; gpuSimpleFoam#26 to #54). The first three items come from [#34](https://github.com/dhanninacs/foamWin/issues/34), with thanks to @kastnerp:
+
+- **`totalPressure` on `p`** in gpuSimpleFoam and gpuPimpleFoam, so OpenFOAM's `windAroundBuildings` runs unmodified. `pressureInletOutletVelocity` on `U` is now OpenFOAM's own form; it was approximated by zero velocity on inflow, so results change where such a patch has backflow. On that case (185k cells, 30 iterations, tight tolerances) U and p are within 1e-10 of `foamRun`'s range. Not available in the coupled mode.
+- **gpuAMG is the default pressure solver** of gpuSimpleFoam and gpuPimpleFoam. It was faster than AmgX on every steady case measured. `gpuAMG no;` in the `p` dictionary keeps AmgX.
+- **Fixed:** with AmgX, a run could stall and diverge when its multigrid hierarchy was reused for too long. p now moves to gpuAMG, with a warning, where AmgX fails.
+- **Faster:** on `windAroundBuildings` (400 iterations, gpuAMG, RTX 4000 Ada, natively on Windows) the time loop takes 3.47 s, against 3.64 s with win.21.
+- **SIMPLEC** (`SIMPLE { consistent yes; }`) in gpuSimpleFoam.
+- k and epsilon go to BiCGStab where their Jacobi sweeps diverge, instead of stopping the run on a floating-point exception. A run whose fields stop being finite ends with the cause.
+- **Fixed:** `limitedLinear` on uniform starting fields, `kOmegaSST`'s nut on the boundary and k's bounding in 2D, the first `backward` step of a restart, `slip` on wall patches, and the small constants in `ddtCorr` and the gradient limiter, all now as in OpenFOAM.
+
+coupledSimpleFoam is unchanged (`44604f1`).
+
+FoamWin:
+
+- All twelve checks of `scripts/check-gpu.ps1` pass natively from the ZIP (RTX 4000 Ada), every control failing as it must.
+- The smoke, runtime and mesh tests pass from the ZIP.
+- Only the GPU solvers changed: every other program and library is win.21's.
+
 # v14.0.0-win.21 — gpuPimpleFoam: transient incompressible flow on the GPU
 
 gpuSimpleFoam [`a3d3906`](https://github.com/dhanninacs/gpuSimpleFoam/commit/a3d3906) (was `9bb4bc2`; gpuSimpleFoam#21 to #25):

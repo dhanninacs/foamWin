@@ -50,10 +50,12 @@ $gencode = ($Architectures -split '\s+' | Where-Object { $_ } |
 # /MD: the same MSVC C++ runtime (msvcp140.dll) that amgxsh.dll uses and bin/amgx ships;
 # the CUDA runtime is linked statically, so only amgxsh.dll and the user's CUDA 12 libraries
 # are needed at run time.
+# /EHs /EHc-: gpuSimple.dll's extern "C" functions throw and catch inside themselves; without
+# them MSVC may assume that such functions never throw.
 # vcvars64.bat looks for vswhere.exe on PATH and says so on stderr when it is not there; it still
 # sets the environment, so its output is discarded.
 $cmd = "`"$vcvars`" > nul 2>&1 && cd /d `"$Build`" && `"$nvcc`" -O3 -std=c++14 $gencode " +
-    "-DGS_BUILD_DLL -Xcompiler /MD -Xlinker /NODEFAULTLIB:LIBCMT -shared -I`"$AmgXInclude`" gpuSimple.cu " +
+    "-DGS_BUILD_DLL -Xcompiler /EHs,/EHc- -Xcompiler /MD -Xlinker /NODEFAULTLIB:LIBCMT -shared -I`"$AmgXInclude`" gpuSimple.cu " +
     "`"$AmgX\amgxsh.lib`" -o gpuSimple.dll"
 cmd /c "$cmd > `"$Build\build.log`" 2>&1"
 if ($LASTEXITCODE -ne 0) { Get-Content "$Build\build.log" -Tail 40; throw 'gpuSimple build failed' }

@@ -169,8 +169,9 @@ p      { solver gpuAMG; tolerance 1e-6; relTol 0.01; }  // system/fvSolution
 ```
 
 Serial or `-parallel`. `gpuAMGKeepWarm <seconds>` (default 10, 0 = off) keeps the GPU at working
-clocks between solves; `gpuAMGTiming yes` prints per-phase milliseconds. In `gpuSimpleFoam`,
-`gpuAMG yes;` in the `p` dictionary uses it instead of AmgX.
+clocks between solves; `gpuAMGTiming yes` prints per-phase milliseconds. `gpuSimpleFoam`
+and `gpuPimpleFoam` use it by default from win.22; `gpuAMG no;` in the `p` dictionary selects AmgX
+(up to win.21, `gpuAMG yes;` was needed).
 
 ## Robustness and configuration (win.10+)
 
