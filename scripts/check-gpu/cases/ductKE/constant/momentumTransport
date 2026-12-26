@@ -1,3 +1,0 @@
-FoamFile { format ascii; class dictionary; object momentumTransport; }
-simulationType RAS;
-RAS { model kEpsilon; turbulence on; printCoeffs off; }

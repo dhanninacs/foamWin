@@ -1,2 +1,0 @@
-cDBUG       = 
-cOPT        = -O2 -DNDEBUG -Wl,--strip-all

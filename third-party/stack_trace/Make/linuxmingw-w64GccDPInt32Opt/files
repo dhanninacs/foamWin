@@ -1,3 +1,0 @@
-SOURCE += stack_trace_win.C
-
-LIB = $(FOAM_EXT_LIBBIN)/libstack_trace
