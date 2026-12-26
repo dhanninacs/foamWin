@@ -251,10 +251,20 @@ fork of cfMesh for OpenFOAM 14. It goes on from Mitchell Stolk's
 shipped before; programs and dictionaries keep their names.
 
 `stokesmesh` comes with them: structured blocks and swept bodies, bodies that share
-their faces, repairs to a finished mesh or an STL surface, and exports.
+their faces, repairs to a finished mesh or an STL surface, exports, and
+[a surface mesh first, then the volume filled from it](https://github.com/dhanninacs/StokesMesh/blob/main/docs/FILLING.md)
+with tetrahedra, polyhedra, or cubes with either (`stokesmesh fill`, with the included Gmsh).
 `stokesmesh --help` lists it all, and StokesMesh's
 [settings](https://github.com/dhanninacs/StokesMesh/blob/main/docs/SETTINGS.md)
 what is new in `meshDict`.
+
+**`checkMesh` is the fast one.** Typed in the FoamWin shell without options, or with
+`-case` only, it runs `stokesmesh check`: the same checks and the same report, on all
+cores. A box of 23 million cells took 2.9 s (32 threads); OpenFOAM's own had not
+finished after an hour. For OpenFOAM's program type `checkMesh.exe`, or give any other
+option (`-allGeometry`, `-latestTime`). It also runs by itself for a mesh that
+`stokesmesh` cannot read, such as a decomposed one. Scripts that call `checkMesh.exe`
+are not affected. The fast check writes no sets of bad cells.
 
 Run `./of14-cfmesh-test.ps1` to mesh the included cube with boundary layers and
 check it. To build them, run `scripts/build-stokesmesh.sh` with `STOKESMESH_SOURCE`

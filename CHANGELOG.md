@@ -1,11 +1,13 @@
 # Unreleased
 
-- **The meshers now come from [StokesMesh](https://github.com/dhanninacs/StokesMesh)** (`905c115`), our fork of cfMesh for OpenFOAM 14, instead of cfMesh-OpenFOAM13 with a patch. Programs and dictionaries keep their names. Meshes will differ from win.22's:
+- **The meshers now come from [StokesMesh](https://github.com/dhanninacs/StokesMesh)** (`777563d`), our fork of cfMesh for OpenFOAM 14, instead of cfMesh-OpenFOAM13 with a patch. Programs and dictionaries keep their names. Meshes will differ from win.22's:
   - Sharp corners and edges of the part are kept. A coarse block lost 0.8 % of its volume before and under 0.001 % now.
   - 2D meshes come out the right way round, and the same case gives the same mesh every time.
   - A block of about 350,000 cells takes 25 s instead of 62 s (4 cores).
   - Exact first-layer heights and total thickness, cells across gaps and by curvature.
 - **New: `stokesmesh`**, a tool for structured blocks, swept and 2D meshes, bodies that share their faces, repairs to meshes and STL surfaces, and exports.
+- **New: a surface mesh first, then the volume** (`stokesmesh fill`): tetrahedra, polyhedra, or cubes with either, filled in from exactly the triangles you give it, on all cores, with layers. 2.3 million tetrahedra with eight layers took 20 s on four slow cores. [Guide](https://github.com/dhanninacs/StokesMesh/blob/main/docs/FILLING.md).
+- **`checkMesh` is much faster.** In the FoamWin shell it now runs `stokesmesh check`: the same checks and report, on all cores. 23 million cells took 2.9 s, where OpenFOAM's own had not finished after an hour. `checkMesh.exe`, or `checkMesh` with any option but `-case`, is still OpenFOAM's.
 - The default way of making boundary layers is cfMesh's own again. For blade passages tuned with win.22 or earlier, `boundaryLayerArchitecture legacyEnhanced;` inside `boundaryLayers` and `cornerSnapping damped;` in `meshDict` bring the former behaviour back. Run `stokesmesh improve` after such a mesh: on Rotor 37 it left one bad face of 5.8 million.
 
 # v14.0.0-win.22 — totalPressure on the GPU, gpuAMG by default, faster steady runs

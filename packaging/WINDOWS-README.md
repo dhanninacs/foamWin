@@ -101,7 +101,12 @@ boundary layers and check the result. STL patches without a type are read as
 `empty`; set their type with a `renameBoundary` entry in `meshDict`, as the example
 does. They are built from StokesMesh (https://github.com/dhanninacs/StokesMesh), an
 open-source fork of cfMesh for OpenFOAM 14, which also adds `stokesmesh`, a tool for
-structured and swept meshes and for finished ones: `stokesmesh --help`.
+structured and swept meshes and for finished ones, and to fill a volume from its surface
+mesh: `stokesmesh --help`.
+
+Typed in the FoamWin shell without options, `checkMesh` runs `stokesmesh check`: the same
+checks and report on all cores, in seconds on large meshes. `checkMesh.exe`, or any option
+but `-case`, runs OpenFOAM's own.
 
 ## coupledSimpleFoam
 

@@ -18,4 +18,23 @@ try {
     & "$env:FOAM_APPBIN/stokesmesh.exe" quality $nativeCase *> "$OutputDirectory/log.stokesmesh"
     if ($LASTEXITCODE -ne 0) { throw "stokesmesh failed. See $OutputDirectory/log.stokesmesh" }
     Write-Host 'stokesmesh read the mesh'
+    # What checkMesh runs when it is typed in this shell
+    checkMesh -case $nativeCase *> "$OutputDirectory/log.check"
+    if ($LASTEXITCODE -ne 0 -or -not (Select-String -LiteralPath "$OutputDirectory/log.check" -SimpleMatch 'Mesh OK.') -or
+        -not (Select-String -LiteralPath "$OutputDirectory/log.check" -SimpleMatch 'Checked by stokesmesh')) {
+        throw "The fast mesh check failed. See $OutputDirectory/log.check"
+    }
+    Write-Host 'checkMesh is the fast mesh check, and agrees'
+    # The other way round: a surface mesh first, then the volume filled from it. Gmsh fills the space
+    if (Get-Command gmsh.exe -ErrorAction SilentlyContinue) {
+        $walls = 'xMin,xMax,yMin,yMax,zMin,zMax'
+        $log = "$OutputDirectory/log.fill"
+        & "$env:FOAM_APPBIN/stokesmesh.exe" surface-remesh box.stl -o surface.stl --length 0.1 *> $log
+        if ($LASTEXITCODE -eq 0) {
+            & "$env:FOAM_APPBIN/stokesmesh.exe" fill filled --surface surface.stl --with poly-hexcore --walls $walls --layers 3 --first 0.01 *>> $log
+        }
+        if ($LASTEXITCODE -eq 0) { & "$env:FOAM_APPBIN/stokesmesh.exe" check filled *>> $log }
+        if ($LASTEXITCODE -ne 0 -or -not (Select-String -LiteralPath $log -SimpleMatch 'Mesh OK.')) { throw "Filling from a surface mesh failed. See $log" }
+        Write-Host 'stokesmesh filled a volume from its surface mesh'
+    } else { Write-Host 'No Gmsh here: filling from a surface mesh was not tested' }
 } finally { Pop-Location }
