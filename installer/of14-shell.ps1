@@ -157,6 +157,27 @@ function global:gpuPimpleFoam {
         & "$gpuBin/gpuPimpleFoam.exe" @args
     } finally { $env:PATH = $saved }
 }
+# checkMesh typed as it is, or with -case only, is stokesmesh's mesh check: the same checks and the same report on
+# all cores, in seconds where OpenFOAM's own takes up to hours on large meshes. OpenFOAM's program runs with any other
+# option, when it is typed as checkMesh.exe, and for a mesh stokesmesh cannot read, such as a decomposed one.
+function global:checkMesh {
+    # What the first program says of a mesh it cannot read must not end a strict script before the second is tried
+    $ErrorActionPreference = 'Continue'
+    $case = '.'
+    $plain = $true
+    for ($i = 0; $i -lt $args.Count; $i++) {
+        if ($args[$i] -eq '-case' -and $i + 1 -lt $args.Count) { $i++; $case = [string]$args[$i] } else { $plain = $false }
+    }
+    if ($plain -and (Test-Path -LiteralPath "$env:FOAM_APPBIN/stokesmesh.exe")) {
+        & "$env:FOAM_APPBIN/stokesmesh.exe" check $case
+        if ($LASTEXITCODE -eq 0) {
+            Write-Host "Checked by stokesmesh on all cores. OpenFOAM's own check: checkMesh.exe"
+            return
+        }
+        Write-Host "Trying OpenFOAM's own check instead."
+    }
+    & "$env:FOAM_APPBIN/checkMesh.exe" @args
+}
 function global:Invoke-FoamWinParallel {
     param(
         [Parameter(Mandatory=$true)][ValidateRange(2,256)][int]$Processes,
