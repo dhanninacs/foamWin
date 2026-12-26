@@ -12,7 +12,7 @@ set -euo pipefail
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 SOURCE=${OF14_SOURCE:-$REPO/OpenFOAM-14}
 JOBS=${FOAM_BUILD_JOBS:-2}
-STOKESMESH_COMMIT=cdb3048214d7ed410036a336ac505b912c35be18
+STOKESMESH_COMMIT=905c1157abdfe50ff0ea3be6045c9e4d3a285de0
 TARGET=x86_64-pc-windows-gnu
 : "${STOKESMESH_SOURCE:?Set STOKESMESH_SOURCE to a StokesMesh clone}"
 : "${STOKESMESH_BUILD_ROOT:?Set STOKESMESH_BUILD_ROOT to a new directory}"

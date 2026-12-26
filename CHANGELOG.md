@@ -1,6 +1,6 @@
 # Unreleased
 
-- **The meshers now come from [StokesMesh](https://github.com/dhanninacs/StokesMesh)** (`cdb3048`), our fork of cfMesh for OpenFOAM 14, instead of cfMesh-OpenFOAM13 with a patch. Programs and dictionaries keep their names. Meshes will differ from win.22's:
+- **The meshers now come from [StokesMesh](https://github.com/dhanninacs/StokesMesh)** (`905c115`), our fork of cfMesh for OpenFOAM 14, instead of cfMesh-OpenFOAM13 with a patch. Programs and dictionaries keep their names. Meshes will differ from win.22's:
   - Sharp corners and edges of the part are kept. A coarse block lost 0.8 % of its volume before and under 0.001 % now.
   - 2D meshes come out the right way round, and the same case gives the same mesh every time.
   - A block of about 350,000 cells takes 25 s instead of 62 s (4 cores).
