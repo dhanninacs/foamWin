@@ -18,7 +18,7 @@
 </p>
 
 - **All of OpenFOAM 14.** The Foundation release, with your tutorials and dictionaries unchanged.
-- **Meshing.** blockMesh, snappyHexMesh and cfMesh, with the Scotch, METIS, PT-Scotch and Zoltan partitioners.
+- **Meshing.** blockMesh, snappyHexMesh and [StokesMesh](https://github.com/dhanninacs/StokesMesh), our fork of cfMesh, with the Scotch, METIS, PT-Scotch and Zoltan partitioners.
 - **Parallel.** Several cores through [Microsoft MPI](https://www.microsoft.com/en-us/download/details.aspx?id=105289), which is optional.
 - **On an NVIDIA GPU.** gpuSimpleFoam, gpuPimpleFoam and a coupled solver. A 2.1M-cell heated duct took 73 s, against 1,711 s for `foamRun` on 10 cores. On small meshes the CPU is often faster ([all the numbers](https://stokescfd.com/foamwin/#numbers)).
 - **Made to be driven.** [Attach your own program](docs/NATIVE-ENGINE.md), give an AI agent the [skills](skills/), or use the [Stokes](https://stokescfd.com/) window.

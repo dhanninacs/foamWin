@@ -169,7 +169,6 @@ Packaging validates imports and produces fresh EXE/ZIP distributions.
 | `third-party/stack_trace/` | Windows stack-trace helper source |
 | `installer/` | Native launcher, smoke test, and installer definitions |
 | `scripts/` | Build/packaging helpers and validation checks |
-| `patches/cfmesh/` | Patches applied to the cfMesh fork for OpenFOAM 14 and MinGW |
 | `packaging/` | Windows usage, packaging, and repair documentation |
 
 See [porting notes](../PORTING-NOTES.md), [repair details](../packaging/WINDOWS-REPAIR.md),
@@ -242,15 +241,24 @@ ThirdParty-14 repository, METIS and GKlib from KarypisLab), then run
 `scripts/build-partitioners.sh` with the paths it prints. Their license texts are
 packaged under `runtime-licenses`.
 
-## cfMesh
+## StokesMesh (cfMesh)
 
-The packages include cfMesh (`cartesianMesh`, `tetMesh`, `pMesh`, `cartesian2DMesh`,
-`generateBoundaryLayers`, `improveMeshQuality` and the surface utilities), built
-from the [cfMesh-OpenFOAM13 fork](https://github.com/Ultravis66/cfMesh-OpenFOAM13)
-at commit `2e36fe7` with `patches/cfmesh` applied for OpenFOAM 14 and MinGW.
+The packages include cfMesh's meshers (`cartesianMesh`, `tetMesh`, `pMesh`,
+`cartesian2DMesh`, `generateBoundaryLayers`, `improveMeshQuality` and the surface
+utilities), built from [StokesMesh](https://github.com/dhanninacs/StokesMesh), our
+fork of cfMesh for OpenFOAM 14. It goes on from Mitchell Stolk's
+[cfMesh-OpenFOAM13](https://github.com/Ultravis66/cfMesh-OpenFOAM13), which was
+shipped before; programs and dictionaries keep their names.
+
+`stokesmesh` comes with them: structured blocks and swept bodies, bodies that share
+their faces, repairs to a finished mesh or an STL surface, and exports.
+`stokesmesh --help` lists it all, and StokesMesh's
+[settings](https://github.com/dhanninacs/StokesMesh/blob/main/docs/SETTINGS.md)
+what is new in `meshDict`.
+
 Run `./of14-cfmesh-test.ps1` to mesh the included cube with boundary layers and
-check it. To build it, run `scripts/build-cfmesh.sh` with `CFMESH_SOURCE` set to a
-clone of the fork. STL patches without a type are read as `empty`; set their type
+check it. To build them, run `scripts/build-stokesmesh.sh` with `STOKESMESH_SOURCE`
+set to a clone; its first lines say what the Rust tool needs. STL patches without a type are read as `empty`; set their type
 with a `renameBoundary` entry in `meshDict`, as the example does.
 
 ## coupledSimpleFoam

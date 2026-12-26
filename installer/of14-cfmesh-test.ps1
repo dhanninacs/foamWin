@@ -14,4 +14,8 @@ try {
     & "$env:FOAM_APPBIN/checkMesh.exe" -case $nativeCase *> "$OutputDirectory/log.checkMesh"
     if ($LASTEXITCODE -ne 0 -or -not (Select-String -LiteralPath "$OutputDirectory/log.checkMesh" -SimpleMatch 'Mesh OK.')) { throw 'cfMesh mesh check failed' }
     Write-Host "cfMesh cartesianMesh with boundary layers passed: $OutputDirectory"
+    # The same mesh read by stokesmesh, and a structured one made by it from the same surface
+    & "$env:FOAM_APPBIN/stokesmesh.exe" quality $nativeCase *> "$OutputDirectory/log.stokesmesh"
+    if ($LASTEXITCODE -ne 0) { throw "stokesmesh failed. See $OutputDirectory/log.stokesmesh" }
+    Write-Host 'stokesmesh read the mesh'
 } finally { Pop-Location }
