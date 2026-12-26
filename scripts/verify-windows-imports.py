@@ -30,7 +30,7 @@ class PE:
 # partitioners. Resolve DLLs in of14-shell.ps1's PATH order for that backend:
 # bin/msmpi (MS-MPI only), bin, lib, lib/<backend>, then lib/dummy. A later
 # same-named file is shadowed.
-system_dlls = {'kernel32.dll','msvcrt.dll','advapi32.dll','user32.dll','imagehlp.dll','gdi32.dll','msmpi.dll'}
+system_dlls = {'kernel32.dll','msvcrt.dll','advapi32.dll','user32.dll','imagehlp.dll','gdi32.dll','msmpi.dll','ntdll.dll','bcryptprimitives.dll'}
 # bin/amgx (coupledSimpleFoam's NVIDIA GPU build) is resolved on its own: bin/amgx,
 # then the serial PATH. AmgX imports cuBLAS, cuSPARSE and cuSOLVER, which come from
 # the user's CUDA Toolkit 12, not from FoamWin.

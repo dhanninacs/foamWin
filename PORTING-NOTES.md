@@ -121,7 +121,8 @@ Split into three files and updated `Make/files`:
   `lib/msmpi`, which the launcher puts ahead of `lib/dummy` in parallel mode.
 - A DLL whose only use is static registration is not loaded on Windows, so
   `decompositionMethod` opens `lib<method>Decomp` for the optional partitioners.
-- cfMesh: `patches/cfmesh` adds `<vector>`, replaces `reduce()` over a
+- cfMesh (in the StokesMesh source now, in `patches/cfmesh` up to win.22):
+  adds `<vector>`, replaces `reduce()` over a
   `labelList` (no list `max()` in OpenFOAM 14), and on MinGW links `meshLibrary`
   explicitly and compiles it as `gnu++17`, since strict C++17 hides the Bessel
   functions that `Scalar.H` uses. OpenMP needs `libgomp-1.dll` at run time.

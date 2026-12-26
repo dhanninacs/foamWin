@@ -92,15 +92,16 @@ graph partitioners work with `decomposePar`, and `ptscotch` and `zoltan` work fo
 parallel redistribution (`redistributePar`) and load balancing under Microsoft MPI.
 Their license texts are in `runtime-licenses`.
 
-## cfMesh
+## StokesMesh (cfMesh)
 
-cfMesh is included: `cartesianMesh`, `tetMesh`, `pMesh`, `cartesian2DMesh`,
+cfMesh's meshers are included: `cartesianMesh`, `tetMesh`, `pMesh`, `cartesian2DMesh`,
 `generateBoundaryLayers`, `improveMeshQuality` and its surface utilities. Run
 `./of14-cfmesh-test.ps1` to mesh the included cube (`examples/cfMeshBox`) with two
 boundary layers and check the result. STL patches without a type are read as
 `empty`; set their type with a `renameBoundary` entry in `meshDict`, as the example
-does. cfMesh is built from the open-source cfMesh-OpenFOAM13 fork with patches for
-OpenFOAM 14; see the source repository.
+does. They are built from StokesMesh (https://github.com/dhanninacs/StokesMesh), an
+open-source fork of cfMesh for OpenFOAM 14, which also adds `stokesmesh`, a tool for
+structured and swept meshes and for finished ones: `stokesmesh --help`.
 
 ## coupledSimpleFoam
 
