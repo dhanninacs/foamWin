@@ -25,6 +25,12 @@ try {
         throw "The fast mesh check failed. See $OutputDirectory/log.check"
     }
     Write-Host 'checkMesh is the fast mesh check, and agrees'
+    # A surface gone over by the cleaner stays closed
+    $log = "$OutputDirectory/log.clean"
+    & "$env:FOAM_APPBIN/stokesmesh.exe" surface-clean box.stl -o cleaned.stl --merge 1e-6 *> $log
+    if ($LASTEXITCODE -eq 0) { & "$env:FOAM_APPBIN/stokesmesh.exe" surface-check cleaned.stl *>> $log }
+    if ($LASTEXITCODE -ne 0 -or -not (Select-String -LiteralPath $log -SimpleMatch '"closed": true')) { throw "Cleaning the surface failed. See $log" }
+    Write-Host 'stokesmesh cleaned a surface'
     # The other way round: a surface mesh first, then the volume filled from it. Gmsh fills the space
     if (Get-Command gmsh.exe -ErrorAction SilentlyContinue) {
         $walls = 'xMin,xMax,yMin,yMax,zMin,zMax'

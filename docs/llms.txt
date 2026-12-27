@@ -26,6 +26,11 @@ cross toolchain. Running the result does not require Linux, MSYS2, WSL or Bash.
 
 ## Current release
 
+v14.0.0-win.23 — 27 December 2026. Meshers from StokesMesh 667bb23, our fork of cfMesh for OpenFOAM 14: sharp edges kept, exact
+first layers, a surface mesh first and the volume filled from it (stokesmesh fill), surface-details and surface-clean for dirty
+STL files, stokesmesh advise --json for what is wrong with a mesh and where. checkMesh in the FoamWin shell is the fast one, on
+all cores. Skill for agents: skills/foamwin-meshing. Solvers unchanged from win.22.
+
 v14.0.0-win.22 — 23 December 2026. gpuSimpleFoam e50451f: totalPressure on p and OpenFOAM's own
 pressureInletOutletVelocity in gpuSimpleFoam and gpuPimpleFoam; gpuAMG is their default pressure solver (gpuAMG no;
 keeps AmgX) and takes over where AmgX fails; SIMPLEC; about 5% faster than win.21 on the 185k-cell
