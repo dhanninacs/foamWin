@@ -1,3 +1,17 @@
+# v14.0.0-win.24 — a mesh put into another, lighter meshes for open flows
+
+- **New: `stokesmesh insert`** puts a body that was meshed by itself, a wing or a sensor, into another mesh, moved and turned as you ask. The cells there are taken out and the gap is filled, so the result is one ordinary mesh for any solver, and the next position needs no new mesh of the body. [Guide](https://github.com/dhanninacs/StokesMesh/blob/main/docs/FILLING.md#a-mesh-put-into-another).
+- **New: `stokesmesh fill --square`** brings the cubes right up to the sides of a square outer box. A ball in a large box of air took 3.9 million cells and 24 s on four slow cores, where `cartesianMesh` took 137 s for as many.
+- **The `foamwin-meshing` skill** teaches AI agents both.
+
+The meshers come from StokesMesh `e16cdeb` (was `667bb23`). `cartesianMesh`, `tetMesh`, `pMesh` and the other cfMesh programs are unchanged. The solvers are win.22's: gpuSimpleFoam `e50451f`, coupledSimpleFoam `44604f1`. `linearUpwindV` (gpuSimpleFoam#55) and the `realizableKE` fix (gpuSimpleFoam#56) are not in this release: they need a build on a computer with CUDA.
+
+FoamWin:
+
+- The smoke, runtime, parallel mesh (4 processes) and mesher tests pass from the ZIP on Windows, and the import checks of the package. The mesher test now also puts one mesh into another.
+- Packaged on win.23's ZIP. Only `stokesmesh` and the mesher test differ; every other file is win.23's to the byte, the GPU programs among them, so their checks stand from win.22.
+- The installer was built from the same files but not run before the release.
+
 # v14.0.0-win.23 — meshers from StokesMesh, a fast checkMesh
 
 - **The meshers now come from [StokesMesh](https://github.com/dhanninacs/StokesMesh)** (`667bb23`), our fork of cfMesh for OpenFOAM 14, instead of cfMesh-OpenFOAM13 with a patch. Programs and dictionaries keep their names. Meshes will differ from win.22's:
