@@ -26,6 +26,9 @@ cross toolchain. Running the result does not require Linux, MSYS2, WSL or Bash.
 
 ## Current release
 
+v14.0.0-win.25 — 28 December 2026. StokesMesh 6e50bf2: stokesmesh multiply splits every cell of a finished mesh into eight, one piece at
+a time after decomposePar. Everything else is win.24's.
+
 v14.0.0-win.24 — 28 December 2026. StokesMesh e16cdeb: stokesmesh insert puts a body meshed by itself into another mesh, moved and
 turned; stokesmesh fill --square gives large open flows fewer and squarer cells. Everything else is win.23's.
 

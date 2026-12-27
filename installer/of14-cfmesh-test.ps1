@@ -60,5 +60,11 @@ try {
         if ($LASTEXITCODE -eq 0) { & "$env:FOAM_APPBIN/stokesmesh.exe" check both *>> $log }
         if ($LASTEXITCODE -ne 0 -or -not (Select-String -LiteralPath $log -SimpleMatch 'Mesh OK.')) { throw "Putting one mesh into another failed. See $log" }
         Write-Host 'stokesmesh put one mesh into another'
+        # Every cell of the filled mesh split, and OpenFOAM's own check of what comes out
+        $log = "$OutputDirectory/log.multiply"
+        & "$env:FOAM_APPBIN/stokesmesh.exe" multiply filled --check -o split *> $log
+        if ($LASTEXITCODE -eq 0) { Copy-Item system split -Recurse; & "$env:FOAM_APPBIN/checkMesh.exe" -case split *>> $log }
+        if ($LASTEXITCODE -ne 0 -or -not (Select-String -LiteralPath $log -SimpleMatch 'Mesh OK.')) { throw "Splitting every cell failed. See $log" }
+        Write-Host 'stokesmesh split every cell of a mesh'
     } else { Write-Host 'No Gmsh here: filling from a surface mesh was not tested' }
 } finally { Pop-Location }

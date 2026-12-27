@@ -1,3 +1,18 @@
+# v14.0.0-win.25 — every cell of a mesh split into eight
+
+- **New: `stokesmesh multiply`** splits every cell of a finished mesh at its corners, a cube into eight, as many times over as you ask (`--levels`). It makes a finer mesh to compare with in seconds, layers and boundaries kept. After `decomposePar` it does one piece at a time, so only one has to fit in memory: 1.09 billion cells were made and checked that way on a laptop, in 25 minutes and 1.25 GB. [How, and its limits](https://github.com/dhanninacs/StokesMesh/blob/main/docs/SCALING.md#past-what-fits-in-memory).
+- **The `foamwin-meshing` skill** teaches AI agents when to use it.
+
+The walls keep the facets of the first mesh, so give curves enough cells before splitting. A few faces can stay wrong where the first mesh has cells that are not convex; `--check` counts them. OpenFOAM as built here counts up to about 700 million cells; it needs 64-bit labels for more.
+
+The meshers come from StokesMesh `6e50bf2` (was `e16cdeb`). `cartesianMesh`, `tetMesh`, `pMesh` and the other cfMesh programs are unchanged. The solvers are win.22's: gpuSimpleFoam `e50451f`, coupledSimpleFoam `44604f1`. `linearUpwindV` (gpuSimpleFoam#55) and the `realizableKE` fix (gpuSimpleFoam#56) are not in this release: they need a build on a computer with CUDA.
+
+FoamWin:
+
+- The smoke, runtime, parallel mesh (4 processes) and mesher tests pass from the ZIP on Windows, and the import checks of the package. The mesher test now also splits a mesh and has OpenFOAM's own `checkMesh` look at it. A mesh split in four pieces passes `checkMesh -parallel`.
+- Packaged on win.24's ZIP. Only `stokesmesh` and the mesher test differ; every other file is win.24's to the byte, the GPU programs among them, so their checks stand from win.22.
+- The installer was built from the same files but not run before the release.
+
 # v14.0.0-win.24 — a mesh put into another, lighter meshes for open flows
 
 - **New: `stokesmesh insert`** puts a body that was meshed by itself, a wing or a sensor, into another mesh, moved and turned as you ask. The cells there are taken out and the gap is filled, so the result is one ordinary mesh for any solver, and the next position needs no new mesh of the body. [Guide](https://github.com/dhanninacs/StokesMesh/blob/main/docs/FILLING.md#a-mesh-put-into-another).
