@@ -42,5 +42,23 @@ try {
         if ($LASTEXITCODE -eq 0) { & "$env:FOAM_APPBIN/stokesmesh.exe" check filled *>> $log }
         if ($LASTEXITCODE -ne 0 -or -not (Select-String -LiteralPath $log -SimpleMatch 'Mesh OK.')) { throw "Filling from a surface mesh failed. See $log" }
         Write-Host 'stokesmesh filled a volume from its surface mesh'
+        # That volume put into a box three times as wide, turned by 20 degrees: one mesh of both
+        $log = "$OutputDirectory/log.insert"
+        $wide = Get-Content box.stl | ForEach-Object {
+            if ($_ -match '^\s*vertex\s+(\S+)\s+(\S+)\s+(\S+)') {
+                $at = 1..3 | ForEach-Object { (3 * [double]::Parse($Matches[$_], [cultureinfo]::InvariantCulture) - 1).ToString('R', [cultureinfo]::InvariantCulture) }
+                "vertex $($at -join ' ')"
+            } else { $_ }
+        }
+        Set-Content wide.stl $wide -Encoding ascii
+        Copy-Item filled inner -Recurse
+        & "$env:FOAM_APPBIN/stokesmesh.exe" blocks room --surface wide.stl --size 0.125 *> $log
+        if ($LASTEXITCODE -eq 0) { & "$env:FOAM_APPBIN/stokesmesh.exe" merge-patches inner $walls --into outside *>> $log }
+        if ($LASTEXITCODE -eq 0) {
+            & "$env:FOAM_APPBIN/stokesmesh.exe" insert room --mesh inner --outer outside --turn '0,0,1' 20 --about '0.5,0.5,0.5' -o both *>> $log
+        }
+        if ($LASTEXITCODE -eq 0) { & "$env:FOAM_APPBIN/stokesmesh.exe" check both *>> $log }
+        if ($LASTEXITCODE -ne 0 -or -not (Select-String -LiteralPath $log -SimpleMatch 'Mesh OK.')) { throw "Putting one mesh into another failed. See $log" }
+        Write-Host 'stokesmesh put one mesh into another'
     } else { Write-Host 'No Gmsh here: filling from a surface mesh was not tested' }
 } finally { Pop-Location }

@@ -54,6 +54,10 @@ checkMesh
 `hexcore`, `tetrahedra` (fast to make, but wall friction reads several per cent high), `hexahedra` (needs `--quads` in the
 step before). Name every wall that is to have layers in `--walls`. Several bodies that share walls: `fill-bodies`.
 
+**A large box of air or water** whose sides are square to the axes: name them in `--square inlet,outlet,sides` (from win.24)
+with `hexcore` or `poly-hexcore`. The cubes then go right up to the sides, which gives fewer and squarer cells. A body that
+stands on one of those sides is not covered.
+
 ## Way B: a meshDict
 
 `cartesianMesh` (mostly hexahedra), `tetMesh` or `pMesh` (polyhedra), driven by `system/meshDict`. They cope better with
@@ -90,6 +94,18 @@ asked, on one pipe. Every other addition is in StokesMesh's
 | A few bad faces all over | `stokesmesh improve .` |
 | Bad cells at one place | `stokesmesh refill . --around x,y,z --radius r` with about four cells |
 | One bad cell, one short edge | `merge-cells . --near x,y,z`; `merge-points . --near x,y,z` |
+
+## The same body in several places
+
+From win.24. Mesh the body once in a small box of its own, whose outside is one patch, and the flow once without the body:
+
+```powershell
+stokesmesh insert tunnel --mesh wing --outer outside --turn 0,0,1 -5 --about 0.04,0,0 -o tunnel_5deg
+```
+
+The tunnel's cells there are taken out and the gap is filled. Both meshes should be about equally fine where they meet, and
+the box needs a cell or two of the tunnel's between it and every wall. The result is one ordinary mesh: copy `system` and `0`
+beside it. Use it for angles of attack and positions; nothing moves while a solver runs.
 
 ## Changing a finished mesh
 

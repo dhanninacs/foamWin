@@ -26,6 +26,9 @@ cross toolchain. Running the result does not require Linux, MSYS2, WSL or Bash.
 
 ## Current release
 
+v14.0.0-win.24 — 28 December 2026. StokesMesh e16cdeb: stokesmesh insert puts a body meshed by itself into another mesh, moved and
+turned; stokesmesh fill --square gives large open flows fewer and squarer cells. Everything else is win.23's.
+
 v14.0.0-win.23 — 27 December 2026. Meshers from StokesMesh 667bb23, our fork of cfMesh for OpenFOAM 14: sharp edges kept, exact
 first layers, a surface mesh first and the volume filled from it (stokesmesh fill), surface-details and surface-clean for dirty
 STL files, stokesmesh advise --json for what is wrong with a mesh and where. checkMesh in the FoamWin shell is the fast one, on
