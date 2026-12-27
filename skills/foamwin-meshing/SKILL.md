@@ -1,0 +1,108 @@
+---
+name: foamwin-meshing
+description: Mesh a CAD or STL part on Windows with FoamWin's meshers and steer the mesh from what the tools say - cleaning a dirty surface, cartesianMesh / tetMesh / pMesh with a meshDict, a surface mesh first and then the volume (stokesmesh fill with tetrahedra, polyhedra or cubes), boundary layers with an exact first height, the fast mesh check, reading what is wrong and where, repairing one place, and changing a finished mesh. Use whenever a task mentions stokesmesh, StokesMesh, cfMesh, meshDict, cartesianMesh, tetMesh, pMesh, boundary layers, y+, mesh quality, skewness, non-orthogonality, checkMesh failing, a leaky STL, or making a mesh finer, coarser or better.
+---
+
+# Meshing on FoamWin
+
+Everything is files and arguments; nothing asks a question. Load the shell first (`. .\of14-shell.ps1 -Quiet`, see the
+`foamwin-cpu-solvers` skill), then work in the case folder. Lengths are in the units of the STL, which should be metres.
+
+**Do not guess an option.** The tool lists its own, with what each takes and what more or less of it does:
+
+```powershell
+stokesmesh commands                  # every command
+stokesmesh commands fill             # one command with its options
+stokesmesh commands --json           # the same for a program
+```
+
+## The loop
+
+1. **Look at the surface.** `stokesmesh surface-check part.stl` says whether it is closed. `stokesmesh surface-details
+   part.stl` lists open holes, loose pieces, short edges, knife edges, cracks, thin walls and narrow gaps, each with its
+   size and place.
+2. **Clean it by size**, if it needs it:
+
+   | Trouble | Command |
+   | --- | --- |
+   | Cracks, unmatched seams, small holes, specks | `surface-clean a.stl -o b.stl --merge 1e-5 --holes 0.002 --pieces 0.005` |
+   | Tiny steps, edges and slivers of the CAD | `surface-pinch a.stl -o b.stl --size 0.0005` |
+   | Overlapping or badly leaking parts | `surface-wrap a.stl -o b.stl --size 0.001 --gap 0.003 --inside x,y,z` |
+
+   Keep `--holes` below the width of the inlets. Wrapping shaves the surface by a fraction of `--size`; cleaning does not.
+3. **Mesh it**, in one of the two ways below.
+4. **Ask what is wrong.** `stokesmesh advise . --json`: `sound` says whether `checkMesh` would pass; each problem has its
+   count, worst value, limit, place (`at`), the wall it is `near` and what to `try`, the most likely first. `walls` has
+   the layers as they really are: how many, how high the `first` is, on what share of the wall.
+5. **Change one thing** and go back to 3, or mend the one place. Stop when it is `sound` and what is left does not matter
+   for the question asked. Keep the numbers of each round: the way back is often the best way on.
+
+A mesh that passes is not a mesh that is fine enough. Make a second one with 0.7 of the size and see whether the answer
+moves.
+
+## Way A: a surface mesh first, then the volume
+
+Follows small faces and curves closely, and the surface can be looked at before anything is filled. Uses all cores.
+
+```powershell
+stokesmesh surface-remesh part.stl -o surface.stl --length 0.002 --on blade 0.0005
+stokesmesh fill . --surface surface.stl --with polyhedra --walls wall,blade --layers 8 --first 2e-5 --ratio 1.2
+checkMesh
+```
+
+`--with`: `polyhedra` (the best answers for the cells), `poly-hexcore` (cubes inside, fewer cells in open spaces),
+`hexcore`, `tetrahedra` (fast to make, but wall friction reads several per cent high), `hexahedra` (needs `--quads` in the
+step before). Name every wall that is to have layers in `--walls`. Several bodies that share walls: `fill-bodies`.
+
+## Way B: a meshDict
+
+`cartesianMesh` (mostly hexahedra), `tetMesh` or `pMesh` (polyhedra), driven by `system/meshDict`. They cope better with
+rough CAD. Start from `examples/cfMeshBox` in the installation. The surface is an STL with one solid a boundary, or an
+`.fms` made with `surfaceFeatureEdges part.stl part.fms -angle 30`, which keeps the sharp edges inside one wall.
+
+```c++
+surfaceFile "part.fms";
+maxCellSize 0.002;
+boundaryLayers
+{
+    patchBoundaryLayers
+    {
+        wall { nLayers 6; thicknessRatio 1.2; firstLayerThickness 2e-5; exactFirstLayerThickness yes; }
+    }
+}
+automaticSizing { minCellSize 0.0003; curvatureAngle 15; cellsAcrossGaps 4; }
+```
+
+Without `exactFirstLayerThickness yes;` the first height is squeezed where the layers do not fit: 0.05 mm where 0.1 was
+asked, on one pipe. Every other addition is in StokesMesh's
+[SETTINGS.md](https://github.com/dhanninacs/StokesMesh/blob/main/docs/SETTINGS.md). Give patches a type with
+`renameBoundary`; without one they are read as `empty`.
+
+## What to change for what
+
+| You see | Change |
+| --- | --- |
+| Too many cells | a longer `--length` or `maxCellSize`; `--with poly-hexcore`; a larger `--growth` |
+| One cell across a narrow place | `--on` with a third of its width on the walls there; `cellsAcrossGaps 4` |
+| Corners on a curve | `--bend 15 --shortest l/5`; `curvatureAngle 15` |
+| Slanted faces in corners | fewer layers, or a smaller total height |
+| Wrong y+ after a run | the first height in proportion: half the height, half the y+ |
+| A few bad faces all over | `stokesmesh improve .` |
+| Bad cells at one place | `stokesmesh refill . --around x,y,z --radius r` with about four cells |
+| One bad cell, one short edge | `merge-cells . --near x,y,z`; `merge-points . --near x,y,z` |
+
+## Changing a finished mesh
+
+`morph` moves, turns or scales a boundary and the cells follow, so a slightly different part needs no new mesh.
+`extrude` lengthens an inlet or outlet, `repeat` and `reflect` copy, `split-patch`, `merge-patches` and `rename-patch`
+change boundaries, `pair-sides` makes two periodic, `export` writes Fluent, CGNS and SU2 files. A repair that would turn a
+face the wrong way is refused and nothing is written.
+
+## Rules
+
+- **`checkMesh`** typed in the FoamWin shell is the fast one, on all cores. `checkMesh.exe`, or any option but `-case`,
+  is OpenFOAM's.
+- **Threads, not MPI**, for these meshers: `cartesianMesh` can hang on five processes or more. `OMP_NUM_THREADS` sets the
+  threads; more than eight gain little for `cartesianMesh` and `tetMesh`.
+- Blade passages can keep a few bad faces. Run `stokesmesh improve .` after them, then `checkMesh`.
+- Write into a new folder with `-o` to keep the mesh from before.
