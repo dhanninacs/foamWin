@@ -107,6 +107,19 @@ The tunnel's cells there are taken out and the gap is filled. Both meshes should
 the box needs a cell or two of the tunnel's between it and every wall. The result is one ordinary mesh: copy `system` and `0`
 beside it. Use it for angles of attack and positions; nothing moves while a solver runs.
 
+## A finer mesh, or a very large one
+
+From win.25. Every cell split into eight, layers too; `--levels 2` does it twice. Use it for a second mesh to compare with:
+
+```powershell
+stokesmesh multiply case --levels 1 --check -o finer
+```
+
+For a mesh too large for the memory, run `decomposePar` first: `multiply` then does one piece after the other in place, and
+the pieces still fit. Start with fields that are the same everywhere; `reconstructPar` no longer works on it. Curved walls keep
+the facets they had, the first layer is half as high after each split, and polyhedra in tight places can leave a few bad
+faces, which `--check` reports.
+
 ## Changing a finished mesh
 
 `morph` moves, turns or scales a boundary and the cells follow, so a slightly different part needs no new mesh.
