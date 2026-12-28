@@ -55,8 +55,15 @@ checkMesh
 step before). Name every wall that is to have layers in `--walls`. Several bodies that share walls: `fill-bodies`.
 
 **A large box of air or water** whose sides are square to the axes: name them in `--square inlet,outlet,sides` (from win.24)
-with `hexcore` or `poly-hexcore`. The cubes then go right up to the sides, which gives fewer and squarer cells. A body that
-stands on one of those sides is not covered.
+with `hexcore` or `poly-hexcore`. The cubes then go right up to the sides, which gives fewer and squarer cells. From
+win.26 a body may stand on one of those sides, such as a building on the ground.
+
+**Smaller cells in one place, other layers on one wall** (from win.26), each as often as needed:
+
+```powershell
+stokesmesh fill . --surface surface.stl --with poly-hexcore --walls wing,ground --layers 12 --first 1e-5 `
+  --layers-on ground 4 2e-3 1.2 --finer cone:0.6,0,0,4.4,0,0,0.5,0.9 0.16
+```
 
 ## Way B: a meshDict
 
@@ -92,8 +99,29 @@ asked, on one pipe. Every other addition is in StokesMesh's
 | Slanted faces in corners | fewer layers, or a smaller total height |
 | Wrong y+ after a run | the first height in proportion: half the height, half the y+ |
 | A few bad faces all over | `stokesmesh improve .` |
+| Sound, but the solver is slow to settle | `stokesmesh improve . --whole --small 0.2` (from win.26) |
+| Cells ignore a weld or trip wire on a smooth wall | `surfaceFeatureEdges part.stl part.fms -angle 30 -lines weld.txt` (from win.26) |
 | Bad cells at one place | `stokesmesh refill . --around x,y,z --radius r` with about four cells |
 | One bad cell, one short edge | `merge-cells . --near x,y,z`; `merge-points . --near x,y,z` |
+
+## One passage of a rotor, or any part that repeats
+
+From win.26. Mesh one passage and make its two sides a periodic pair. The same `--same-sides` goes to both steps:
+
+```powershell
+stokesmesh surface-remesh passage.stl -o surface.stl --length 0.003 --on blade 0.001 --same-sides side_a,side_b
+stokesmesh fill . --surface surface.stl --with hexcore --walls hub,shroud,blade --layers 5 --first 3e-5 --same-sides side_a,side_b
+stokesmesh pair-sides . --patches side_a,side_b
+```
+
+The sides may be curved, but their outlines must agree and they must not touch. Make the triangles on a blade smaller than it
+is thick at its edges.
+
+## Pipes, films and other simple shapes
+
+`stokesmesh blocks . --surface part.stl --size 0.002` makes hexahedra in boxes, rings, stepped shafts and, from win.26, pipes
+that meet (tees, laterals, crosses, headers). It says so when a shape is not one of these. Use it for a thin film between a
+shaft and its bearing: `fill` leaves one flat cell across.
 
 ## The same body in several places
 
@@ -131,7 +159,7 @@ face the wrong way is refused and nothing is written.
 
 - **`checkMesh`** typed in the FoamWin shell is the fast one, on all cores. `checkMesh.exe`, or any option but `-case`,
   is OpenFOAM's.
-- **Threads, not MPI**, for these meshers: `cartesianMesh` can hang on five processes or more. `OMP_NUM_THREADS` sets the
-  threads; more than eight gain little for `cartesianMesh` and `tetMesh`.
+- **Threads, not MPI**, for these meshers on one computer. `cartesianMesh -parallel` works from win.26; before that it can hang
+  on five processes or more. `OMP_NUM_THREADS` sets the threads; more than eight gain little for `cartesianMesh` and `tetMesh`.
 - Blade passages can keep a few bad faces. Run `stokesmesh improve .` after them, then `checkMesh`.
 - Write into a new folder with `-o` to keep the mesh from before.

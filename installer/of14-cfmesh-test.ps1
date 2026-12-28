@@ -66,5 +66,15 @@ try {
         if ($LASTEXITCODE -eq 0) { Copy-Item system split -Recurse; & "$env:FOAM_APPBIN/checkMesh.exe" -case split *>> $log }
         if ($LASTEXITCODE -ne 0 -or -not (Select-String -LiteralPath $log -SimpleMatch 'Mesh OK.')) { throw "Splitting every cell failed. See $log" }
         Write-Host 'stokesmesh split every cell of a mesh'
+        # Two sides of the box alike, made a periodic pair: OpenFOAM's own check looks at how they fit
+        $log = "$OutputDirectory/log.pair"; $sides = 'yMin,yMax'
+        & "$env:FOAM_APPBIN/stokesmesh.exe" surface-remesh box.stl -o alike.stl --length 0.1 --same-sides $sides *> $log
+        if ($LASTEXITCODE -eq 0) {
+            & "$env:FOAM_APPBIN/stokesmesh.exe" fill paired --surface alike.stl --with poly-hexcore --walls 'zMin,zMax' --layers 3 --first 0.01 --same-sides $sides *>> $log
+        }
+        if ($LASTEXITCODE -eq 0) { & "$env:FOAM_APPBIN/stokesmesh.exe" pair-sides paired --patches $sides *>> $log }
+        if ($LASTEXITCODE -eq 0) { Copy-Item system paired -Recurse; & "$env:FOAM_APPBIN/checkMesh.exe" -case paired *>> $log }
+        if ($LASTEXITCODE -ne 0 -or -not (Select-String -LiteralPath $log -SimpleMatch 'Mesh OK.')) { throw "Making two sides periodic failed. See $log" }
+        Write-Host 'stokesmesh made two sides periodic'
     } else { Write-Host 'No Gmsh here: filling from a surface mesh was not tested' }
 } finally { Pop-Location }
