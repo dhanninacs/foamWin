@@ -1,3 +1,32 @@
+# v14.0.0-win.26 — blade passages, pipe tees, and meshing on any number of processes
+
+New in the mesher:
+
+- **Blade passages and other parts that repeat:** `--same-sides a,b` for `surface-remesh` and `fill` gives the two sides the same faces, layers and all, and `pair-sides` then makes them periodic. [How](https://github.com/dhanninacs/StokesMesh/blob/main/docs/FILLING.md#one-passage-of-many).
+- **Pipes that meet, in hexahedra:** `stokesmesh blocks` makes tees, laterals, crosses and headers.
+- **`stokesmesh fill`:** smaller cells in a box, ball, cylinder or cone (`--finer`), other layers on each wall (`--layers-on`), and with `--square` a body may now stand on a side of the box.
+- **`stokesmesh improve`** can smooth a whole mesh (`--whole`) and take out tiny edges and cells (`--small`).
+- **`surfaceFeatureEdges -lines`** draws lines on a smooth surface that the cells then follow.
+
+Fixed:
+
+- `cartesianMesh -parallel` hung on five processes or more, and could crash on fewer.
+- `cartesianMesh` could stop with a floating point exception, about one run in four on a ship's hull.
+- `surface-pinch` could make a surface pass through itself.
+- Repairs flattened curved walls a little, and `improve` moved periodic sides apart.
+- A narrow gap between curved walls, such as a bearing's, could not be meshed from its surface.
+
+`cartesianMesh` takes 30 s instead of 40 for 1.1 million cells on 4 cores, with the same mesh. Its log now says what is wrong with a poor mesh and which setting helps.
+
+The meshers come from StokesMesh `e46f390` (was `6e50bf2`). The solvers are win.22's: gpuSimpleFoam `e50451f`, coupledSimpleFoam `44604f1`. `linearUpwindV` (gpuSimpleFoam#55) and the `realizableKE` fix (gpuSimpleFoam#56) are not in this release: they need a build on a computer with CUDA.
+
+FoamWin:
+
+- Checked natively from the ZIP: the smoke, runtime, parallel mesh and mesher tests, `cartesianMesh -parallel` on 3, 4, 5, 6 and 8 processes against one, Rotor 37 as a periodic pair, and eight of StokesMesh's own feature tests.
+- The mesher test now makes two sides periodic. Only the meshers, their library and that test differ from win.25.
+- `tetMesh` can now and then make a slightly different mesh when the computer is busy, as before (StokesMesh#70).
+- **The `foamwin-meshing` skill** teaches AI agents the new options.
+
 # v14.0.0-win.25 — every cell of a mesh split into eight
 
 - **New: `stokesmesh multiply`** splits every cell of a finished mesh at its corners, a cube into eight, as many times over as you ask (`--levels`). It makes a finer mesh to compare with in seconds, layers and boundaries kept. After `decomposePar` it does one piece at a time, so only one has to fit in memory: 1.09 billion cells were made and checked that way on a laptop, in 25 minutes and 1.25 GB. [How, and its limits](https://github.com/dhanninacs/StokesMesh/blob/main/docs/SCALING.md#past-what-fits-in-memory).

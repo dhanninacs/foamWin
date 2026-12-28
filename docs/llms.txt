@@ -26,6 +26,10 @@ cross toolchain. Running the result does not require Linux, MSYS2, WSL or Bash.
 
 ## Current release
 
+v14.0.0-win.26 — 28 December 2026. StokesMesh e46f390: --same-sides gives a blade passage matching periodic sides; stokesmesh blocks
+meshes pipes that meet; fill --finer, --layers-on and bodies on the ground with --square; improve --whole and --small;
+surfaceFeatureEdges -lines; cartesianMesh -parallel no longer hangs on five processes or more. Solvers unchanged from win.22.
+
 v14.0.0-win.25 — 28 December 2026. StokesMesh 6e50bf2: stokesmesh multiply splits every cell of a finished mesh into eight, one piece at
 a time after decomposePar. Everything else is win.24's.
 
