@@ -161,5 +161,7 @@ face the wrong way is refused and nothing is written.
   is OpenFOAM's.
 - **Threads, not MPI**, for these meshers on one computer. `cartesianMesh -parallel` works from win.26; before that it can hang
   on five processes or more. `OMP_NUM_THREADS` sets the threads; more than eight gain little for `cartesianMesh` and `tetMesh`.
+- **At a terminal the meshers ask whether to keep the mesh** (from win.27) when it misses a target. In scripts set
+  `STOKESMESH_ASK=no` or pass `--yes`. `fill --tries 3` and `improve --tries 3` go on improving without asking.
 - Blade passages can keep a few bad faces. Run `stokesmesh improve .` after them, then `checkMesh`.
 - Write into a new folder with `-o` to keep the mesh from before.

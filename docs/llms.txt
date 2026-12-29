@@ -26,6 +26,10 @@ cross toolchain. Running the result does not require Linux, MSYS2, WSL or Bash.
 
 ## Current release
 
+v14.0.0-win.27 — 29 December 2026. StokesMesh defc455: sound polyhedra with layers at sharp edges; repairs aim at orthogonal
+quality and volume ratio too; every mesher ends with how the mesh stands, and asks at a terminal whether to keep it
+(STOKESMESH_ASK=no or --yes turns that off). Solvers unchanged from win.22.
+
 v14.0.0-win.26 — 28 December 2026. StokesMesh e46f390: --same-sides gives a blade passage matching periodic sides; stokesmesh blocks
 meshes pipes that meet; fill --finer, --layers-on and bodies on the ground with --square; improve --whole and --small;
 surfaceFeatureEdges -lines; cartesianMesh -parallel no longer hangs on five processes or more. Solvers unchanged from win.22.

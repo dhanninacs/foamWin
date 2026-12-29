@@ -1,3 +1,37 @@
+# v14.0.0-win.27 — sound polyhedra at sharp edges, and every mesh measured
+
+New in the meshers:
+
+- **Polyhedra with boundary layers come out sound at sharp edges** such as fins and steps. The cells that wrap round an edge are now cut cleanly where they are made, instead of being left to the repairs. ([StokesMesh#78](https://github.com/dhanninacs/StokesMesh/pull/78))
+- **Repairs aim at what flow solvers ask for:** besides non-orthogonality and skewness also the orthogonal quality (`--orthogonal-quality`) and the volume ratio of neighbours (`--volume-ratio`). ([StokesMesh#73](https://github.com/dhanninacs/StokesMesh/pull/73))
+- **Every mesher ends with how the mesh stands** against those. At a terminal it asks whether to keep or improve a mesh that misses one; `--yes` or `STOKESMESH_ASK=no` turn the question off. ([StokesMesh#74](https://github.com/dhanninacs/StokesMesh/pull/74))
+- **Every command and setting is documented:** [commands](https://github.com/dhanninacs/StokesMesh/blob/main/docs/COMMANDS.md), [meshDict](https://github.com/dhanninacs/StokesMesh/blob/main/docs/MESHDICT.md).
+
+Fixed:
+
+- Layers of `cartesianMesh`, `tetMesh` and `pMesh` folded where the row of cells on a wall was squeezed. Not when meshing over MPI.
+- `surface-wrap` lost thin blades and baffles.
+- `fill` left flat tetrahedra on walls that two bodies share. ([StokesMesh#77](https://github.com/dhanninacs/StokesMesh/pull/77))
+
+A made-up part (staggered fins between two plates, two bodies, 10 layers, 183,000 polyhedra, 4 cores):
+
+| | win.26 | win.27 |
+|---|---|---|
+| Time to fill | 20.1 s | 19.4 s |
+| Faces over 70° | 686 | 18 |
+| Worst non-orthogonality | 89.5° | 82.1° |
+| Cells under 0.1 orthogonal quality | 2,562 | 8 |
+| Neighbours over a volume ratio of 100 | 1,555 | 281 |
+
+The meshers come from StokesMesh `defc455` (was `e46f390`). The solvers are win.22's: gpuSimpleFoam `e50451f`, coupledSimpleFoam `44604f1`. `linearUpwindV` (gpuSimpleFoam#55) and the `realizableKE` fix (gpuSimpleFoam#56) are not in this release: they need a build on a computer with CUDA.
+
+FoamWin:
+
+- Checked natively from the ZIP: the smoke, runtime, parallel mesh (4 processes) and mesher tests, `cartesianMesh -parallel` on 4 and 6 processes against one, and ten of StokesMesh's own feature tests. No flow was solved on the new polyhedra.
+- Only the meshers and their library differ from win.26; every other file is win.26's to the byte.
+- The installer was built from the same files but not run before the release.
+- **The `foamwin-meshing` skill** says how to turn the question off in scripts.
+
 # v14.0.0-win.26 — blade passages, pipe tees, and meshing on any number of processes
 
 New in the mesher:
