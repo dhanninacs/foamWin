@@ -107,7 +107,8 @@ ready, and `stokesmesh advise` says what is wrong with a mesh and where.
 
 Typed in the FoamWin shell without options, `checkMesh` runs `stokesmesh check`: the same
 checks and report on all cores, in seconds on large meshes. `checkMesh.exe`, or any option
-but `-case`, runs OpenFOAM's own.
+but `-case`, runs OpenFOAM's own. The fast one also makes the checks a flow solver makes, so
+a mesh that `checkMesh.exe` passes can fail there.
 
 ## coupledSimpleFoam
 

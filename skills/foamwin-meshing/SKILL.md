@@ -157,7 +157,8 @@ face the wrong way is refused and nothing is written.
 
 ## Rules
 
-- **`checkMesh`** typed in the FoamWin shell is the fast one, on all cores. `checkMesh.exe`, or any option but `-case`,
+- **`checkMesh`** typed in the FoamWin shell is the fast one, on all cores. After OpenFOAM's checks it makes those of a flow
+  solver, so it can fail a mesh that `checkMesh.exe` passes; repair with `stokesmesh improve .`. `checkMesh.exe`, or any option but `-case`,
   is OpenFOAM's.
 - **Threads, not MPI**, for these meshers on one computer. `cartesianMesh -parallel` works from win.26; before that it can hang
   on five processes or more. `OMP_NUM_THREADS` sets the threads; more than eight gain little for `cartesianMesh` and `tetMesh`.

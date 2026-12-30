@@ -157,8 +157,8 @@ function global:gpuPimpleFoam {
         & "$gpuBin/gpuPimpleFoam.exe" @args
     } finally { $env:PATH = $saved }
 }
-# checkMesh typed as it is, or with -case only, is stokesmesh's mesh check: the same checks and the same report on
-# all cores, in seconds where OpenFOAM's own takes up to hours on large meshes. OpenFOAM's program runs with any other
+# checkMesh typed as it is, or with -case only, is stokesmesh's mesh check: the same checks and the same report, and
+# after them what a flow solver looks at, on all cores, in seconds where OpenFOAM's own takes up to hours on large meshes. OpenFOAM's program runs with any other
 # option, when it is typed as checkMesh.exe, and for a mesh stokesmesh cannot read, such as a decomposed one.
 function global:checkMesh {
     # What the first program says of a mesh it cannot read must not end a strict script before the second is tried

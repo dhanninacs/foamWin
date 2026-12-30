@@ -26,6 +26,10 @@ cross toolchain. Running the result does not require Linux, MSYS2, WSL or Bash.
 
 ## Current release
 
+v14.0.0-win.28 — 30 December 2026. StokesMesh 9ff0836: checkMesh in the shell (stokesmesh check) also makes the checks a flow
+solver makes (--checkmesh-only leaves them out); polyhedra are filled and repaired to pass them (--flatness); stokesmesh export
+--fluent keeps every body and boundary by its name, shared walls coupled. Solvers unchanged from win.22.
+
 v14.0.0-win.27 — 29 December 2026. StokesMesh defc455: sound polyhedra with layers at sharp edges; repairs aim at orthogonal
 quality and volume ratio too; every mesher ends with how the mesh stands, and asks at a terminal whether to keep it
 (STOKESMESH_ASK=no or --yes turns that off). Solvers unchanged from win.22.
