@@ -1,3 +1,39 @@
+# v14.0.0-win.28 — a mesh check that sees what a flow solver sees
+
+New in the meshers:
+
+- **`checkMesh` in the FoamWin shell also makes the checks a flow solver makes.** After OpenFOAM's own checks it looks at volumes and face handedness from the solver's centres, faces that wind up and down, faces that are there twice, wall distance, orthogonal quality, squish, aspect ratio and the volume ratio of neighbours, each with the place of the worst. A mesh that `checkMesh.exe` passes can fail there. `stokesmesh check --checkmesh-only` leaves them out. ([StokesMesh#79](https://github.com/dhanninacs/StokesMesh/pull/79))
+- **Polyhedra are filled and repaired to pass those checks.** Before, cells at sharp edges could have faces so bent that a solver refused or patched up the mesh although `checkMesh` passed it. Face flatness is a new target, `--flatness`.
+- **`stokesmesh export --fluent` keeps every body and boundary by its name.** Each body is a cell zone, a wall that two bodies share is a coupled wall, and inlets, outlets and symmetry keep their type. Before, all bodies came out as one zone, with the walls between them as interior faces and symmetry sides as walls: export such meshes again.
+
+A made-up part (staggered fins between two plates, two bodies, 10 layers, 183,000 polyhedra, 4 cores):
+
+| | win.27 | win.28 |
+|---|---|---|
+| Bent faces (flatness under 0.5) | 1,031 | 0 |
+| Cells under 0.1 orthogonal quality | 8 | 0 |
+| Lowest orthogonal quality | 0.015 | 0.101 |
+| Mean orthogonal quality | 0.718 | 0.731 |
+| Neighbours over a volume ratio of 100 | 281 | 263 |
+| Faces over 70° | 18 | 26 |
+| Time to fill | 18.7 s | 29.1 s |
+
+**Filling takes longer:** over StokesMesh's 20 benchmark shapes polyhedra take 10 % more time and poly-hexcore 18 %; hexcore and tetrahedra 1 to 2 %. All 80 of those meshes pass `checkMesh`, as before.
+
+The meshers come from StokesMesh `9ff0836` (was `defc455`). The solvers are win.22's: gpuSimpleFoam `e50451f`, coupledSimpleFoam `44604f1`. `linearUpwindV` (gpuSimpleFoam#55) and the `realizableKE` fix (gpuSimpleFoam#56) are not in this release: they need a build on a computer with CUDA.
+
+Known limits:
+
+- Fluent's exact rule for bent faces is not public. The check can pass a mesh in which Fluent still moves the centre of a few cells.
+- The quality numbers have not been checked by a second person, and no flow was solved on the new polyhedra.
+
+FoamWin:
+
+- Checked natively from the ZIP: the smoke, runtime, parallel mesh (4 processes) and mesher tests; `cartesianMesh -parallel` on 4 and 6 processes against one (the same number of cells); 81 of StokesMesh's 82 feature tests (`ship_hull` needs a Linux compiler and ran in StokesMesh's CI); and `checkMesh` typed in the shell.
+- Only the meshers, their library, the README and a comment in `of14-shell.ps1` differ from win.27; every other file is the same to the byte.
+- The installer was built from the same files but not run before the release.
+- **The `foamwin-meshing` skill** says that `checkMesh` in the shell is the stricter one.
+
 # v14.0.0-win.27 — sound polyhedra at sharp edges, and every mesh measured
 
 New in the meshers:
