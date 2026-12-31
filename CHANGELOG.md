@@ -1,3 +1,45 @@
+# v14.0.0-win.29 — meshes rated as Fluent rates them, and fewer poor cells
+
+New in the meshers:
+
+- **The mesh check rates cells as Fluent does.** Where a face folds over itself, a flow solver counts that part against it, and the centres of the face and its cell lie elsewhere. win.28's `checkMesh` in the shell missed that and rated some cells too high: check meshes again that only just passed there. On two meshes of a made-up part the lowest orthogonal quality is now Fluent 2025 R2's to the six digits it prints. ([StokesMesh#82](https://github.com/dhanninacs/StokesMesh/pull/82))
+- **Polyhedra have fewer poor cells.** The repairs go by the same centres, and the last cells are seen to one by one. Over StokesMesh's 20 benchmark shapes no polyhedral mesh has a cell under 0.1 orthogonal quality any more; before, 4 of 40 had.
+- **Layers on rough parts pass the skewness check.** Where faces of the layers stay too skewed, `fill` starts again without layers at those points and keeps the better mesh. A motorbike with ten layers now passes `checkMesh` as polyhedra and as poly-hexcore. ([StokesMesh#80](https://github.com/dhanninacs/StokesMesh/pull/80), [#81](https://github.com/dhanninacs/StokesMesh/pull/81))
+- **`fill-bodies` meshes its bodies side by side** on the same number of cores.
+- **`layers-seen`** counts a layer whose upper face has other corners than the lower.
+
+A made-up part (staggered fins between two plates, two bodies, 10 layers, 183,000 polyhedra, 4 cores), both by the new check:
+
+| | win.28 | win.29 |
+|---|---|---|
+| Lowest orthogonal quality | 0.0987 | 0.1006 |
+| Faces over 70° | 26 | 16 |
+| Time to fill | 33 s | 50 s |
+
+**Filling with polyhedra takes longer.** The 20 benchmark shapes:
+
+| | win.28 | win.29 |
+|---|---|---|
+| Polyhedra, all | 109 s | 286 s |
+| of that the DrivAer car | 38 s | 176 s |
+| Poly-hexcore, all | 125 s | 198 s |
+| Faces over 70° in both | 65 | 96 |
+
+Hexcore and tetrahedra are as they were. Times differ by up to a fifth from run to run. All 80 of those meshes pass `checkMesh`, as before.
+
+The meshers come from StokesMesh `45d73c8` (was `9ff0836`). The solvers are win.22's: gpuSimpleFoam `e50451f`, coupledSimpleFoam `44604f1`. `linearUpwindV` (gpuSimpleFoam#55) and the `realizableKE` fix (gpuSimpleFoam#56) are not in this release: they need a build on a computer with CUDA.
+
+Known limits:
+
+- The motorbike with ten layers keeps cells under 0.1 orthogonal quality: 0.052 at the lowest as polyhedra, 0.080 as poly-hexcore.
+- The quality numbers have not been checked by a second person, and no flow was solved on the new polyhedra.
+
+FoamWin:
+
+- Checked natively from the ZIP: the smoke, runtime, parallel mesh (4 processes) and mesher tests; `cartesianMesh -parallel` on 4 and 6 processes against one (the same number of cells); 81 of StokesMesh's 82 feature tests (`ship_hull` needs a Linux compiler and ran in StokesMesh's CI); and `checkMesh` typed in the shell.
+- Only the meshers and their library differ from win.28; every other file is the same to the byte.
+- The installer was built from the same files but not run before the release.
+
 # v14.0.0-win.28 — a mesh check that sees what a flow solver sees
 
 New in the meshers:
