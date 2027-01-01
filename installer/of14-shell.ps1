@@ -178,6 +178,111 @@ function global:checkMesh {
     }
     & "$env:FOAM_APPBIN/checkMesh.exe" @args
 }
+# startFields [-case <folder>]: give a steady case that starts at rest a better start, typed before foamRun. Flow
+# through given openings gets the potential flow; warmth-driven flow in a closed space gets 50 iterations of a fluid
+# 100 times as viscous, without which it can blow up. Any other case is left as it is, and says why.
+function global:startFields {
+    $case = '.'
+    for ($i = 0; $i -lt $args.Count; $i++) {
+        if ($args[$i] -eq '-case' -and $i + 1 -lt $args.Count) { $i++; $case = [string]$args[$i] }
+        else { Write-Host 'Usage: startFields [-case <folder>]'; return }
+    }
+    $ErrorActionPreference = 'Continue'
+    $root = ConvertTo-OpenFOAMPath $case
+    $bin = $env:FOAM_APPBIN
+    function Read-Entry([string]$File, [string]$Entry) {
+        $text = & "$bin/foamDictionary.exe" "$root/$File" -entry $Entry -value 2>$null
+        if ($LASTEXITCODE -ne 0) { return '' }
+        return (($text | Where-Object { $_ -is [string] }) -join ' ').Trim()
+    }
+    function Read-Patches([string]$File) {
+        $found = @{}
+        $names = & "$bin/foamDictionary.exe" "$root/$File" -entry boundaryField -keywords 2>$null
+        foreach ($name in $names) { if ($name.Trim()) { $found[$name.Trim()] = Read-Entry $File "boundaryField/$($name.Trim())/type" } }
+        return $found
+    }
+    function Write-Left([string]$Why) { Write-Host "startFields: nothing changed. $Why" }
+    # OpenFOAM's programs refuse to start in a folder with a blank in its name
+    Push-Location -LiteralPath $root
+    try {
+        foreach ($needed in 'system/controlDict', 'system/fvSchemes', 'system/fvSolution', '0/U') {
+            if (-not (Test-Path -LiteralPath "$root/$needed")) { Write-Left "There is no $needed in $root."; return }
+        }
+        if (Get-ChildItem -LiteralPath $root -Directory | Where-Object { $_.Name -match '^\d*\.?\d+(e[-+]?\d+)?$' -and [double]$_.Name -gt 0 }) {
+            Write-Left 'The case has results already, and a run goes on from those.'; return
+        }
+        $inTime = Read-Entry 'system/fvSchemes' 'ddtSchemes/default'
+        if (-not $inTime) { Write-Left 'system/fvSchemes has no ddtSchemes default that can be read.'; return }
+        if ($inTime -ne 'steadyState') { Write-Left 'A run in time starts from the fields it is given.'; return }
+        if ((Read-Entry '0/U' 'internalField') -notmatch '^uniform\s*\(\s*[-0.e+]*\s+[-0.e+]*\s+[-0.e+]*\s*\)$') { Write-Left 'The velocity in 0/U is not zero, so it has a start of its own.'; return }
+        $solver = Read-Entry 'system/controlDict' 'solver'
+        if (-not $solver) { $solver = Read-Entry 'system/controlDict' 'application' }
+        $velocity = Read-Patches '0/U'
+        $keep = "$root/startFields"
+        if (Test-Path -LiteralPath $keep) { Write-Left "The case has a startFields folder from an earlier start; delete it first."; return }
+
+        if ($solver -in 'incompressibleFluid', 'simpleFoam') {
+            $pressure = Read-Patches '0/p'
+            $given = @($velocity.Values | Where-Object { $_ -in 'fixedValue', 'flowRateInletVelocity', 'surfaceNormalFixedValue', 'fixedMean', 'uniformFixedValue', 'codedFixedValue' }).Count
+            if ($pressure.Values -contains 'totalPressure' -or $pressure.Values -contains 'prghTotalPressure') { Write-Left 'Potential flow does not know a pressure inlet.'; return }
+            if (-not $given -or -not ($pressure.Values -contains 'fixedValue')) { Write-Left 'It needs a given flow in and an opening with a given pressure.'; return }
+            New-Item -ItemType Directory -Path $keep | Out-Null
+            Copy-Item -LiteralPath "$root/0/U", "$root/system/fvSolution" -Destination $keep
+            if (-not (Read-Entry 'system/fvSolution' 'solvers/Phi/solver')) {
+                & "$bin/foamDictionary.exe" "$root/system/fvSolution" -entry solvers/Phi -set '{ solver GAMG; smoother GaussSeidel; tolerance 1e-07; relTol 0.01; }' *> $null
+            }
+            if (-not (Read-Entry 'system/fvSolution' 'potentialFlow/nNonOrthogonalCorrectors')) {
+                & "$bin/foamDictionary.exe" "$root/system/fvSolution" -entry potentialFlow -set '{ nNonOrthogonalCorrectors 5; }' *> $null
+            }
+            & "$bin/potentialFoam.exe" -initialiseUBCs -case $root *> "$root/log.potentialFoam"
+            $worked = $LASTEXITCODE -eq 0
+            Copy-Item -LiteralPath "$keep/fvSolution" -Destination "$root/system/fvSolution" -Force
+            if (-not $worked) {
+                Copy-Item -LiteralPath "$keep/U" -Destination "$root/0/U" -Force
+                Remove-Item -LiteralPath $keep -Recurse
+                Write-Left "potentialFoam failed; see log.potentialFoam in the case."; return
+            }
+            Write-Host "startFields: 0/U is now the potential flow through the openings. The one before is in the case's startFields folder."
+            return
+        }
+
+        if ($solver -eq 'fluid') {
+            $gravity = Read-Entry 'constant/g' 'value'
+            $mu = Read-Entry 'constant/physicalProperties' 'mixture/transport/mu'
+            $closed = -not @($velocity.Values | Where-Object { $_ -notin 'noSlip', 'slip', 'empty', 'symmetry', 'symmetryPlane', 'wedge' }).Count
+            $number = 0.0
+            $plain = [double]::TryParse($mu, [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$number)
+            $laminar = (Read-Entry 'constant/momentumTransport' 'simulationType') -in 'laminar', ''
+            if (-not ($closed -and $plain -and $laminar -and $gravity -match '[1-9]')) { Write-Left 'At rest is the best start known for this one.'; return }
+            New-Item -ItemType Directory -Path $keep | Out-Null
+            Copy-Item -LiteralPath "$root/0" -Destination "$keep/0" -Recurse
+            $own = 'system/controlDict', 'constant/physicalProperties'
+            foreach ($file in $own) { Copy-Item -LiteralPath "$root/$file" -Destination $keep }
+            $thick = ($number * 100).ToString('R', [Globalization.CultureInfo]::InvariantCulture)
+            & "$bin/foamDictionary.exe" "$root/constant/physicalProperties" -entry mixture/transport/mu -set $thick *> $null
+            foreach ($pair in @('startFrom', 'startTime'), @('startTime', '0'), @('stopAt', 'endTime'), @('endTime', '50'), @('deltaT', '1'), @('writeControl', 'timeStep'), @('writeInterval', '50'), @('writeFormat', 'ascii'), @('functions', '{}')) {
+                & "$bin/foamDictionary.exe" "$root/system/controlDict" -entry $pair[0] -set $pair[1] *> $null
+            }
+            & "$bin/foamRun.exe" -solver fluid -case $root *> "$root/log.startFields"
+            $worked = $LASTEXITCODE -eq 0
+            foreach ($file in $own) { Copy-Item -LiteralPath "$keep/$(Split-Path $file -Leaf)" -Destination "$root/$file" -Force }
+            $times = @(Get-ChildItem -LiteralPath $root -Directory | Where-Object { $_.Name -match '^[1-9]\d*$' } | Sort-Object { [int]$_.Name })
+            if ($worked -and $times.Count -and -not (Select-String -LiteralPath "$root/log.startFields" -Pattern '= -?nan' -Quiet)) {
+                foreach ($field in Get-ChildItem -LiteralPath "$keep/0" -File) {
+                    $made = Join-Path $times[-1].FullName $field.Name
+                    if (Test-Path -LiteralPath $made) { Copy-Item -LiteralPath $made -Destination "$root/0/$($field.Name)" -Force }
+                }
+                Write-Host "startFields: 0 now holds the flow of a thicker fluid after $($times[-1].Name) iterations. The fields before are in the case's startFields folder."
+            } else {
+                Remove-Item -LiteralPath $keep -Recurse
+                Write-Left "The thicker fluid did not run; see log.startFields in the case."
+            }
+            foreach ($time in $times) { Remove-Item -LiteralPath $time.FullName -Recurse }
+            return
+        }
+        Write-Left "At rest is the best start known for $solver."
+    } finally { Pop-Location }
+}
 function global:Invoke-FoamWinParallel {
     param(
         [Parameter(Mandatory=$true)][ValidateRange(2,256)][int]$Processes,

@@ -38,6 +38,7 @@ Run tools inside the case folder, exactly as on Linux:
 Set-Location D:\cases\pitzDaily
 blockMesh
 checkMesh
+startFields                              # steady cases at rest: a better start (potential flow, or a thicker fluid first)
 foamRun -solver incompressibleFluid      # steady/transient incompressible
 foamRun -solver fluid                    # compressible / heat transfer
 foamMultiRun                             # several regions (regionSolvers in controlDict)

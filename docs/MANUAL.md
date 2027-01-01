@@ -196,6 +196,38 @@ Foundation and blueCFD/blueCAPE upstream copyright and attribution. Third-party
 runtime DLLs retain their own licenses and notices, included with the distributions.
 
 
+## A better start than rest
+
+A steady run that starts at rest spends its first iterations finding a flow that could have
+been guessed, and natural convection in a closed space can blow up from there. In the
+FoamWin shell, type `startFields` in the case before `foamRun` (or `startFields -case
+<folder>`):
+
+```powershell
+blockMesh
+startFields
+foamRun -solver incompressibleFluid
+```
+
+| Case | What it does |
+|---|---|
+| Steady `incompressibleFluid` or `simpleFoam`, a given flow in and a given pressure out | `potentialFoam` writes the potential flow into `0/U`. Solver settings it needs and the case lacks are used for that step only. |
+| Steady, laminar `fluid` in a closed space with gravity | 50 iterations of a fluid 100 times as viscous, then its fields go into `0`. |
+| Anything else: a run in time, a velocity in `0/U` that is not zero, results already there, a pressure inlet | Nothing, and it says why. |
+
+The fields from before are kept in the case's `startFields` folder; copy them back to undo it.
+Use it before `decomposePar`.
+
+| Measured, one core | From rest | After `startFields` |
+|---|---|---|
+| Cylinder in a channel, Re 20, 9,194 cells, to 1e-7 | 190 iterations | 144 |
+| Ball in a tunnel, Re 1e5, k-omega SST: drag stays within 1 % | 220 iterations | 94 |
+| Closed box, hot and cold wall, Ra 1e5, 40 x 40 cells | blows up | converges in 867 |
+
+It is a start, not a cure: at Ra 1e7 the same box still blew up on that mesh. Starting
+everywhere at the inlet's velocity was quicker round the ball, and blew up in a square duct
+with a corner, so it is not what `startFields` does.
+
 ## Parallel meshing and solving
 
 Microsoft MPI is optional for serial work and required for parallel runs. Install
