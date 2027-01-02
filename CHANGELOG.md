@@ -21,7 +21,7 @@ The meshers come from StokesMesh `c1e3232` (was `45d73c8`). The solvers are win.
 
 FoamWin:
 
-- The checks of the finished package are listed here once they have run.
+- Checked natively from the ZIP: the smoke, runtime, parallel mesh (4 processes) and mesher tests; `startFields` before a steady flow over a step; `fill` with Gmsh, with our own way, and with Gmsh out of reach, each passed by `checkMesh.exe`; a CGNS export; 81 of StokesMesh's 82 feature tests (`ship_hull` needs a compiler on Linux); and meshing in parallel on 1 to 8 processes, with the same cells as win.29 on the gyroid.
 - Only the meshers, their library and the shell script differ from win.29; every other file is the same to the byte.
 - The installer was built from the same files but not run before the release.
 
