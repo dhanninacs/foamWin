@@ -26,6 +26,11 @@ cross toolchain. Running the result does not require Linux, MSYS2, WSL or Bash.
 
 ## Current release
 
+v14.0.0-win.30 — 2 January 2027. startFields in the shell gives a steady case a better start (potential flow, or a thicker
+fluid first). StokesMesh c1e3232: fill makes its tetrahedra itself where Gmsh fails (--filler); --walls-except and --strict;
+--across for narrow faces; layers in narrow slots get thinner together; CGNS keeps every body by its name. Solvers unchanged
+from win.22.
+
 v14.0.0-win.29 — 31 December 2026. StokesMesh 45d73c8: checkMesh in the shell rates cells as Fluent does (win.28 rated some
 too high, so check meshes again that only just passed); fewer poor cells in polyhedra, which take longer to fill; layers left out
 where they stay too skewed; fill-bodies meshes its bodies side by side. Solvers unchanged from win.22.

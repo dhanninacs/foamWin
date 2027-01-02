@@ -1,3 +1,30 @@
+# v14.0.0-win.30 — a better start for steady runs, and filling that does not depend on Gmsh
+
+New in the FoamWin shell:
+
+- **`startFields`** gives a steady case that starts at rest a better start: type it before `foamRun`. A flow with a given inlet gets the potential flow; laminar natural convection in a closed space gets 50 iterations of a thicker fluid first. Anything else is left alone, and it says why. A cylinder at Re 20 took 144 iterations instead of 190, the drag of a ball in a tunnel settled after 94 instead of 220, and a closed box at Ra 1e5 converged where it blew up before. [How](https://github.com/dhanninacs/foamWin/blob/main/docs/MANUAL.md#a-better-start-than-rest). ([#49](https://github.com/dhanninacs/foamWin/pull/49))
+
+New in the meshers:
+
+- **`fill` can make its tetrahedra itself.** Where Gmsh fails, StokesMesh's own way takes over and the log says so; `--filler own` or `--filler gmsh` chooses one. It uses all cores and gives the same mesh on any number of them. It makes more cells than Gmsh from the same surface. A box that cubes go up to (`--square`), with a body standing on it, still needs Gmsh. ([StokesMesh#86](https://github.com/dhanninacs/StokesMesh/pull/86))
+- **`--walls-except inlet,outlet`** in place of `--walls`: every other solid is a wall with layers, so none is forgotten. The output says where the layers of a wall run out beside a solid that goes on just as flat; `--strict` stops there. ([#83](https://github.com/dhanninacs/StokesMesh/pull/83))
+- **`--across 3`** for `surface-remesh` and `fill-bodies` puts at least so many triangles side by side across narrow flat faces, such as the edge of a thin part. ([#84](https://github.com/dhanninacs/StokesMesh/pull/84))
+- **`stokesmesh export --cgns`** keeps every body by its name, and says which are solid. ([#90](https://github.com/dhanninacs/StokesMesh/pull/90))
+
+Better:
+
+- **Layers in a narrow slot get thinner together** instead of leaving single points of the wall bare. On the shape it was found on, 245 of 13,177 wall points had no layers and now none; the polyhedra have 644 faces over the limits instead of 2,352. It is still a hard shape. ([#88](https://github.com/dhanninacs/StokesMesh/pull/88))
+- **`cartesianMesh`, `tetMesh` and `pMesh` give the same mesh every time**, also while the computer is busy. ([#89](https://github.com/dhanninacs/StokesMesh/pull/89))
+- **`fill-bodies` turns triangles that face mixed ways round** by itself. Before, it stopped at "folded onto each other". ([#87](https://github.com/dhanninacs/StokesMesh/pull/87))
+
+The meshers come from StokesMesh `c1e3232` (was `45d73c8`). The solvers are win.22's: gpuSimpleFoam `e50451f`, coupledSimpleFoam `44604f1`. `linearUpwindV` (gpuSimpleFoam#55) and the `realizableKE` fix (gpuSimpleFoam#56) are not in this release: they need a build on a computer with CUDA.
+
+FoamWin:
+
+- The checks of the finished package are listed here once they have run.
+- Only the meshers, their library and the shell script differ from win.29; every other file is the same to the byte.
+- The installer was built from the same files but not run before the release.
+
 # v14.0.0-win.29 — meshes rated as Fluent rates them, and fewer poor cells
 
 New in the meshers:
