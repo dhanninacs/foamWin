@@ -52,7 +52,12 @@ checkMesh
 
 `--with`: `polyhedra` (the best answers for the cells), `poly-hexcore` (cubes inside, fewer cells in open spaces),
 `hexcore`, `tetrahedra` (fast to make, but wall friction reads several per cent high), `hexahedra` (needs `--quads` in the
-step before). Name every wall that is to have layers in `--walls`. Several bodies that share walls: `fill-bodies`.
+step before). Name every wall that is to have layers in `--walls`, or from win.30 the solids that are not walls in
+`--walls-except inlet,outlet`: a wall that is forgotten gets no layers, and those beside it run out. Add `--strict` when
+nobody reads the output: it stops where that would happen. Several bodies that share walls: `fill-bodies`.
+
+From win.30 the tetrahedra come from Gmsh, or from StokesMesh itself where Gmsh fails; the log says which. Try the other
+one with `--filler own` or `--filler gmsh` when a fill stops or its cells are poor.
 
 **A large box of air or water** whose sides are square to the axes: name them in `--square inlet,outlet,sides` (from win.24)
 with `hexcore` or `poly-hexcore`. The cubes then go right up to the sides, which gives fewer and squarer cells. From
@@ -95,6 +100,7 @@ asked, on one pipe. Every other addition is in StokesMesh's
 | --- | --- |
 | Too many cells | a longer `--length` or `maxCellSize`; `--with poly-hexcore`; a larger `--growth` |
 | One cell across a narrow place | `--on` with a third of its width on the walls there; `cellsAcrossGaps 4` |
+| One triangle across the edge of a thin part | `--across 3` for `surface-remesh` or `fill-bodies` (from win.30) |
 | Corners on a curve | `--bend 15 --shortest l/5`; `curvatureAngle 15` |
 | Slanted faces in corners | fewer layers, or a smaller total height |
 | Wrong y+ after a run | the first height in proportion: half the height, half the y+ |
